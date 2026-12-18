@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CORTE — лавка деликатесов</title>
+  <meta name="description" content="Интерактивная витрина CORTE. Хамон, сыр и закуски, три авторских набора и демонстрационное оформление заказа.">
+  <meta name="theme-color" content="#0b0a09">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="CORTE — лавка деликатесов">
+  <meta property="og:description" content="Демонстрационный интернет-магазин. Выберите выдержку, соберите набор и рассчитайте вес порции.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://ssrjkk.github.io/corte-deli/assets/brand/cover.jpg">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo-stacked.svg">
+  <link rel="preload" href="assets/fonts/geologica-var-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/brand/hero-slicing-1314.webp" as="image" imagesrcset="assets/brand/hero-slicing-700.webp 700w, assets/brand/hero-slicing-1314.webp 1314w" imagesizes="(max-width: 719px) 100vw, 65vw">
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+
+  <header class="head" data-head>
+    <div class="head-inner">
+      <a class="brand" href="#/" aria-label="CORTE — на главную">
+        <span class="brand-mark" aria-hidden="true"></span>
+      </a>
+      <nav class="head-nav" aria-label="Разделы">
+        <a href="#scenarios" data-nav="scenarios">Наборы</a>
+        <a href="#/catalog" data-nav="catalog">Каталог</a>
+        <a href="#delivery">Доставка</a>
+        <a href="#shop" data-nav="shop">Гид</a>
+      </nav>
+      <div class="head-actions">
+        <details class="contact">
+          <summary aria-label="О проекте">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg>
+            <span>О проекте</span>
+          </summary>
+          <div class="contact-links">
+            <strong>О проекте</strong>
+            <a href="#shop">Выдержка хамона</a>
+            <a href="#scenarios">Готовые наборы</a>
+            <a href="#delivery">Получение заказа</a>
+            <a href="#/privacy">О деморежиме</a>
+          </div>
+        </details>
+        <button class="cart-btn" type="button" data-open-cart aria-label="Корзина, 0 позиций" aria-haspopup="dialog" aria-controls="cart" aria-expanded="false">
+          <svg class="cart-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16l-1.4 12.2a1.6 1.6 0 0 1-1.6 1.4H7a1.6 1.6 0 0 1-1.6-1.4L4 7Z"/>
+            <path d="M8.5 7V5.8a3.5 3.5 0 0 1 7 0V7"/>
+          </svg>
+          <span class="cart-btn-text">Корзина</span>
+          <span class="cart-count" data-count>0</span>
+        </button>
+        <button class="menu-btn" type="button" data-menu-btn aria-expanded="false" aria-controls="mobile-nav" aria-label="Открыть меню">
+          <span class="menu-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-nav" id="mobile-nav" data-mobile-nav aria-label="Мобильное меню" hidden>
+    <a href="#scenarios">Наборы</a>
+    <a href="#/catalog" data-nav="catalog">Каталог</a>
+    <a href="#delivery">Доставка</a>
+    <a href="#shop">Гид</a>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <section class="view" data-view="home">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-media" aria-hidden="true">
+          <picture>
+            <img src="assets/brand/hero-slicing-1314.webp" srcset="assets/brand/hero-slicing-700.webp 700w, assets/brand/hero-slicing-1314.webp 1314w" sizes="(max-width: 719px) 100vw, 65vw" alt="" width="1314" height="1230" fetchpriority="high" decoding="async">
+          </picture>
+        </div>
+        <div class="hero-inner">
+          <p class="kicker">Лавка деликатесов · демо</p>
+          <h1 id="hero-title" class="hero-title">
+            <span class="hero-big">Хамон.</span>
+            <span class="hero-small">И всё, что к нему.</span>
+          </h1>
+          <p class="hero-sub">От 8 до 24 месяцев. Выберите выдержку и вес порции.</p>
+          <div class="hero-actions">
+            <a class="btn btn-solid" href="#/catalog?cat=jamon">Выбрать хамон <span aria-hidden="true">→</span></a>
+          </div>
+          <a class="hero-portion" href="#/catalog?cat=piece" data-portion-price>Нарезаем от 50 г</a>
+        </div>
+        <nav class="occasions" id="scenarios" aria-label="Наборы с хамоном">
+          <a data-kit-id="self" href="#/catalog?kit=self"><span>Для себя</span><small>Три выдержки</small></a>
+          <a data-kit-id="evening" href="#/catalog?kit=evening"><span>К столу</span><small>Хамон и оливки</small></a>
+          <a data-kit-id="gift" href="#/catalog?kit=gift"><span>В подарок</span><small>Хамон и сыр</small></a>
+        </nav>
+      </section>
+
+      <section class="section featured" aria-labelledby="featured-title">
+        <div class="section-head section-head--split" data-reveal>
+          <div>
+            <p class="kicker">К хамону</p>
+            <h2 id="featured-title">Три сочетания</h2>
+          </div>
+          <a class="link-arrow" href="#/catalog">Вся лавка <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="counter-picks">
+          <figure>
+            <img src="assets/img/ct-1104.webp" width="640" height="640" loading="lazy" alt="Твёрдый сыр, 12 мес.">
+            <figcaption>Сливочный вкус и соль<a href="#/p/ct-1104">Твёрдый сыр, 12 мес. →</a></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/ct-1047.webp" width="640" height="640" loading="lazy" alt="Оливки Gordal">
+            <figcaption>Лёгкая горчинка<a href="#/p/ct-1047">Оливки Gordal →</a></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/ct-1125.webp" width="640" height="640" loading="lazy" alt="Миндальный туррон">
+            <figcaption>Сладкий финал<a href="#/p/ct-1125">Миндальный туррон →</a></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="shop" id="shop" aria-labelledby="shop-title">
+        <div class="shop-media" data-reveal>
+          <img src="assets/brand/scenarios/gift.webp" alt="Хамон с пряностями" loading="lazy">
+        </div>
+        <div class="shop-copy" data-reveal>
+          <p class="kicker">Гид по выдержке</p>
+          <h2 id="shop-title">С какого начать?</h2>
+          <p class="lede">Для первой дегустации возьмите две разные выдержки. Попробуйте сначала более молодую нарезку, а затем сравните текстуру и послевкусие.</p>
+          <dl class="shop-facts">
+            <div><dt>8–12 мес.</dt><dd>Мягкий вкус для утреннего тоста</dd></div>
+            <div><dt>14–18 мес.</dt><dd>Середина между нежностью и пряностью</dd></div>
+            <div><dt>20–24 мес.</dt><dd>Выраженный вкус для тонких ломтиков</dd></div>
+          </dl>
+          <div class="route-links"><a class="btn btn-ghost btn-sm" href="#/catalog?cat=sliced">Выбрать нарезку →</a></div>
+        </div>
+      </section>
+
+      <section class="section delivery-info" id="delivery" aria-labelledby="delivery-title">
+        <h2 id="delivery-title">Доставка и самовывоз</h2>
+        <div class="delivery-options">
+          <div><h3>Самовывоз</h3><p>Без доплаты. В деморежиме можно выбрать оплату при получении.</p></div>
+          <div><h3>Пункт выдачи</h3><p>Доставка от 290 ₽. Бесплатно при сумме от 5 000 ₽.</p></div>
+          <div><h3>Курьер</h3><p>Обычная доставка — 490 ₽, экспресс — 790 ₽.</p></div>
+        </div>
+        <p class="delivery-note">Демонстрационные тарифы. Заказы не отправляются, оплата не списывается.</p>
+      </section>
+    </section>
+
+    <section class="view" data-view="catalog" id="catalog" hidden aria-labelledby="catalog-title">
+      <div class="page-head">
+        <h1 id="catalog-title">Каталог</h1>
+        <p class="lede" data-catalog-lede hidden></p>
+      </div>
+
+      <div class="catalog-bar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+          </svg>
+          <span class="sr-only">Поиск по каталогу</span>
+          <input type="search" maxlength="120" placeholder="Хамон, сыр, оливки…" autocomplete="off" data-search>
+        </label>
+        <div class="category-row">
+          <label class="category-picker">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>
+            <select aria-label="Все разделы каталога" data-category-picker></select>
+          </label>
+          <div class="chips" role="group" aria-label="Категории" data-chips></div>
+        </div>
+      </div>
+
+      <div class="catalog-wrap">
+        <div class="kit" data-kit hidden>
+          <div class="kit-copy">
+            <p class="kicker">Набор</p>
+            <h3 data-kit-title></h3>
+            <p data-kit-blurb></p>
+          </div>
+          <div class="kit-side">
+            <p class="kit-total" data-kit-total></p>
+            <div class="kit-actions">
+              <button class="btn btn-solid btn-sm" type="button" data-kit-add>Добавить набор</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-kit-clear>Сбросить</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="catalog-tools">
+          <p class="status" role="status" data-catalog-status></p>
+          <button type="button" class="share-catalog" data-copy-catalog>Скопировать ссылку</button>
+        </div>
+        <div class="groups" data-groups></div>
+        <div class="empty" data-catalog-empty hidden>
+          <p>Пусто. Попробуйте другое слово или сбросьте фильтр.</p>
+          <button class="btn btn-ghost btn-sm" type="button" data-reset-filters>Сбросить фильтр</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="product" id="product" hidden aria-labelledby="product-title">
+      <div class="product-wrap" data-product></div>
+    </section>
+
+    <section class="view" data-view="checkout" id="checkout" hidden aria-labelledby="checkout-title">
+      <div class="page-head page-head--checkout">
+        <p class="kicker">Оформление</p>
+        <h1 id="checkout-title">Последний шаг</h1>
+        <p class="lede" data-checkout-intro>Деморежим. Используйте вымышленные данные.</p>
+      </div>
+
+      <div class="checkout-empty" data-checkout-empty hidden>
+        <p>В корзине пусто.</p>
+        <div class="checkout-empty-actions">
+          <a class="btn btn-solid" href="#/catalog">В каталог</a>
+          <a class="btn btn-ghost" href="#scenarios">К наборам</a>
+        </div>
+      </div>
+
+      <form class="checkout-grid" method="post" data-order-form novalidate hidden>
+        <div class="checkout-main">
+          <section class="checkout-block" aria-labelledby="order-lines-title">
+            <div class="checkout-block-head">
+              <h2 id="order-lines-title">Заказ</h2>
+              <a class="link-arrow" href="#/catalog">Добавить ещё</a>
+            </div>
+            <div class="checkout-lines" data-checkout-lines></div>
+          </section>
+
+          <section class="checkout-block checkout-block--form" aria-labelledby="order-delivery-title">
+            <h2 id="order-delivery-title">Получение</h2>
+            <fieldset class="method">
+              <legend class="sr-only">Как получить</legend>
+              <label class="method-card">
+                <input type="radio" name="method" value="pickup" checked>
+                <span class="method-body">
+                  <strong>Самовывоз</strong>
+                  <span>Демонстрационная точка выдачи</span>
+                </span>
+              </label>
+              <label class="method-card">
+                <input type="radio" name="method" value="delivery">
+                <span class="method-body">
+                  <strong>Доставка</strong>
+                  <span>Пункт выдачи, Яндекс или Экспресс</span>
+                </span>
+              </label>
+            </fieldset>
+
+            <div class="field" data-carrier-field hidden>
+              <label for="order-carrier">Служба доставки</label>
+              <select id="order-carrier" name="carrier"><option value="cdek">Пункт выдачи</option><option value="yandex">Курьер</option><option value="drivee">Экспресс</option></select>
+            </div>
+            <div class="field field--address" data-address-field hidden>
+              <label for="order-address">Адрес</label>
+              <input id="order-address" name="address" type="text" autocomplete="off" value="Демо, ул. Примерная, 1" placeholder="Город, улица, дом или пункт выдачи" aria-describedby="err-address">
+              <p class="field-error" id="err-address" data-error-for="address"></p>
+            </div>
+            <p class="summary-note" data-delivery-note hidden></p>
+          </section>
+
+          <section class="checkout-block checkout-block--form" aria-labelledby="order-contact-title">
+            <h2 id="order-contact-title">Контакты</h2>
+            <div class="fields">
+              <div class="field">
+                <label for="order-name">Имя</label>
+                <input id="order-name" name="name" type="text" autocomplete="off" value="Гость" placeholder="Как к вам обращаться" aria-describedby="err-name">
+                <p class="field-error" id="err-name" data-error-for="name"></p>
+              </div>
+              <div class="field">
+                <label for="order-phone">Телефон</label>
+                <input id="order-phone" name="phone" type="tel" inputmode="tel" autocomplete="off" value="+70000000000" maxlength="30" placeholder="Тестовый номер" aria-describedby="err-phone">
+                <p class="field-error" id="err-phone" data-error-for="phone"></p>
+              </div>
+            </div>
+
+            <div class="field" data-comment-field>
+              <label for="order-comment">Комментарий <span class="optional">необязательно</span></label>
+              <textarea id="order-comment" name="comment" rows="3" placeholder="Нарезка, время, пожелания"></textarea>
+            </div>
+          </section>
+
+          <section class="checkout-block checkout-block--form" aria-labelledby="order-payment-title">
+            <h2 id="order-payment-title">Оплата</h2>
+            <fieldset class="method method--payment" data-server-payment>
+              <legend class="sr-only">Способ оплаты</legend>
+              <label class="method-card"><input type="radio" name="bankMethod" value="card" checked><span class="method-body"><strong>Картой</strong><span>Без ввода реквизитов</span></span></label>
+              <label class="method-card"><input type="radio" name="bankMethod" value="sbp"><span class="method-body"><strong>СБП</strong><span>Демонстрация без перевода</span></span></label>
+              <label class="method-card" data-pay-pickup><input type="radio" name="bankMethod" value="pay_on_pickup"><span class="method-body"><strong>При самовывозе</strong></span></label>
+            </fieldset>
+
+            <div class="consent">
+              <input id="order-consent" name="consent" type="checkbox" aria-describedby="err-consent">
+              <label for="order-consent">Понимаю, что это демонстрация. <a href="#/privacy">О деморежиме</a>.</label>
+            </div>
+            <p class="field-error" id="err-consent" data-error-for="consent"></p>
+          </section>
+        </div>
+
+        <aside class="checkout-aside">
+          <div class="summary">
+            <h2 data-summary-title>Итого</h2>
+            <dl class="summary-rows">
+              <div><dt data-summary-count>0 позиций</dt><dd data-checkout-total>0&nbsp;₽</dd></div>
+              <div><dt>Получение</dt><dd data-summary-method>Самовывоз</dd></div>
+              <div><dt>Доставка</dt><dd data-shipping-cost>0 ₽</dd></div>
+              <div><dt>Оплата</dt><dd data-summary-payment>при получении</dd></div>
+            </dl>
+            <p class="estimate-row"><span>Итого</span><strong data-estimate></strong></p>
+            <p class="summary-note" data-shipping-threshold></p>
+            <p class="summary-note summary-note--weight" data-approx-note hidden>Лавка подтвердит фактический вес и окончательную сумму.</p>
+            <p class="summary-note" data-checkout-instruction>Демонстрация без оплаты и отправки данных.</p>
+            <button class="btn btn-solid summary-submit" type="submit">Завершить демозаказ</button>
+            <p class="checkout-status" role="status" aria-live="polite" data-checkout-status></p>
+          </div>
+        </aside>
+      </form>
+    </section>
+
+    <section class="view" data-view="privacy" id="privacy" hidden aria-labelledby="privacy-title">
+      <div class="page-head page-head--legal">
+        <p class="kicker">О проекте</p><h1 id="privacy-title">Деморежим</h1>
+        <p class="lede">CORTE — интерактивный проект для портфолио.</p>
+      </div>
+      <div class="legal">
+        <h2>Демонстрационный заказ</h2>
+        <p>Все цены и тарифы условные. Получатель заказа и платёжная система не подключены. Используйте только вымышленные данные.</p>
+        <h2>Что остаётся в браузере</h2>
+        <p>Корзина сохраняется на этом устройстве. Контакты не передаются на сервер. После завершения демозаказа форма сбрасывается.</p>
+        <p><a class="link-arrow" href="#/checkout">Вернуться к оформлению <span aria-hidden="true">→</span></a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <span class="brand-mark brand-mark-foot" aria-hidden="true"></span>
+        <p>Хамон, сыры и закуски. Демонстрационный магазин для портфолио.</p>
+      </div>
+      <div class="foot-col"><h2>Витрина</h2><nav><a href="#/catalog">Каталог</a><a href="#scenarios">Наборы</a></nav></div>
+      <div class="foot-col"><h2>Выбор</h2><nav><a href="#shop">Гид по выдержке</a><a href="#delivery">Доставка</a></nav></div>
+      <div class="foot-col"><h2>Проект</h2><nav><a href="#/privacy">Деморежим</a><a href="https://github.com/ssrjkk/corte-deli" rel="noopener noreferrer">GitHub ↗</a></nav></div>
+    </div>
+    <div class="foot-bottom">
+      <p>© 2026 «CORTE»</p>
+      <a href="#/">На главную ↑</a>
+    </div>
+  </footer>
+
+  <div class="mini" id="mini-cart" data-mini role="dialog" aria-label="Корзина" hidden>
+    <div class="mini-head">
+      <p class="mini-title">В корзине</p>
+      <button class="mini-close" type="button" data-mini-close aria-label="Закрыть корзину">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="mini-lines" data-mini-lines></div>
+    <div class="mini-foot">
+      <p class="mini-total"><span>Итого</span><strong data-mini-total>0&nbsp;₽</strong></p>
+      <a class="btn btn-solid btn-sm" href="#/checkout" data-mini-checkout>Оформить</a>
+      <button class="mini-all" type="button" data-mini-open>Вся корзина</button>
+    </div>
+  </div>
+
+  <dialog class="quick" data-quick-dialog aria-labelledby="quick-title">
+    <div class="quick-head">
+      <div>
+        <p class="kicker" data-quick-kicker></p>
+        <h2 id="quick-title" data-quick-title tabindex="-1"></h2>
+      </div>
+      <button class="icon-btn" type="button" data-quick-close aria-label="Закрыть быстрый просмотр">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="quick-body" data-quick-body></div>
+  </dialog>
+
+  <dialog class="cart" id="cart" data-cart aria-labelledby="cart-title">
+    <div class="cart-head">
+      <h2 id="cart-title">Корзина</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Закрыть корзину">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="cart-body" data-cart-body></div>
+    <div class="cart-foot" data-cart-foot>
+      <p class="cart-note" data-cart-note hidden>Лавка подтвердит фактический вес и окончательную сумму.</p>
+      <p class="cart-total"><span data-cart-total-label>Итого</span><strong data-total>0&nbsp;₽</strong></p>
+      <a class="btn btn-solid" data-go-checkout href="#/checkout">Оформить заказ</a>
+    </div>
+  </dialog>
+
+  <div class="toast" data-toast role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">Для каталога и корзины нужен JavaScript.</p>
+  </noscript>
+  <dialog id="demo-receipt" aria-labelledby="receipt-title">
+    <p class="kicker">CORTE · Демо</p>
+    <h2 id="receipt-title">Заказ собран</h2>
+    <div data-demo-lines></div>
+    <strong data-demo-total></strong>
+    <p>Данные никуда не отправлены. Деньги не списаны.</p>
+    <button type="button" class="btn btn-solid">К каталогу</button>
+  </dialog>
+</body>
+</html>
