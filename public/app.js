@@ -344,11 +344,7 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
     const letters = make('span', 'monogram-letters', age ? String(age) : short[product?.cat] ?? 'CT');
     const category = make('span', 'monogram-cat', age ? 'мес. выдержки' : categoryShort.get(product?.cat) ?? '');
     box.append(letters, category);
-    if (product?.cat === 'sliced' && age) {
-      box.classList.add('monogram--sliced');
-      if (large) box.removeAttribute('aria-hidden');
-      box.append(make('small', 'monogram-note', 'Пример нарезки'));
-    } else if (large) {
+    if (large) {
       box.append(make('small', 'monogram-note', 'Фото пока нет'));
     }
     return box;
@@ -360,6 +356,17 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
     request.type = 'button';
     request.dataset.add = product.id;
     actions.append(request, make('p', 'quote-question', 'Стоимость этой позиции согласуется отдельно.'));
+  };
+
+  const appendPhoto = (media, img, product) => {
+    media.append(img);
+    if (!product.image.startsWith('assets/img/corte-')) return;
+    media.classList.add('corte-photo');
+    if (product.aging) {
+      const age = make('span', 'photo-aging', product.aging + ' мес.');
+      age.setAttribute('aria-hidden', 'true');
+      media.append(age);
+    }
   };
 
   const makeCard = (product) => {
@@ -381,7 +388,7 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
       img.width = 640;
       img.height = 640;
       if (product.portrait) media.classList.add('portrait-pack');
-      media.append(img);
+      appendPhoto(media, img, product);
     } else {
       media.classList.add('card-noimg');
       media.append(monogram(product));
@@ -1044,7 +1051,7 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
       img.height = 640;
       img.decoding = 'async';
       if (product.portrait) media.classList.add('portrait-pack');
-      media.append(img);
+      appendPhoto(media, img, product);
     } else {
       media.classList.add('product-noimg');
       media.append(monogram(product, true));
@@ -1610,7 +1617,7 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
       img.height = 480;
       img.decoding = 'async';
       if (product.portrait) media.classList.add('portrait-pack');
-      media.append(img);
+      appendPhoto(media, img, product);
     } else {
       media.classList.add('quick-media--noimg');
       media.append(monogram(product, true));

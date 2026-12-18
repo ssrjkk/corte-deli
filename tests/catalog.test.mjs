@@ -21,6 +21,10 @@ test('Kit totals match catalog prices', () => {
   assert.equal(kits.length, 3);
   for (const kit of kits) {
     assert.ok(existsSync('public/' + kit.image));
+    for (const item of kit.items) {
+      assert.equal(item.image, items.get(item.id).image);
+      assert.equal(item.thumb, items.get(item.id).thumb);
+    }
     assert.equal(kit.total, kit.items.reduce((sum,p) => sum + items.get(p.id).price, 0));
   }
 });
@@ -31,4 +35,14 @@ test('Demo blocks form submission and outbound API calls', () => {
   assert.match(html, /connect-src 'none'/);
   assert.doesNotMatch(html, /tel:|mailto:|t\.me\/|wa\.me\//i);
   for (const [,id] of html.matchAll(/href="#\/p\/([^"]+)"/g)) assert.ok(items.has(id));
+});
+
+test('CORTE product shots have matching thumbnails', () => {
+  const branded = products.filter(p => (p.aging && ['sliced', 'leg', 'piece'].includes(p.cat))
+    || ['ct-1038', 'ct-1150', 'ct-1183'].includes(p.id));
+  assert.equal(branded.length, 29);
+  for (const p of branded) {
+    assert.ok(p.image.startsWith('assets/img/corte-'), p.id);
+    assert.equal(p.thumb, p.image.replace('img/', 'img/thumbs/'));
+  }
 });

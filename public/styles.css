@@ -2311,22 +2311,22 @@ main { view-transition-name: page; }
 }
 .card-media.portrait-pack { display: grid; place-items: center; }
 
-.monogram--sliced {
-  color: #fff9ef;
-  background:
-    linear-gradient(155deg, #2d100937, #230906bf 76%),
-    url("assets/brand/slicing-example.webp") 50% 55% / 305% auto no-repeat #441b14;
-  text-shadow: 0 1px 8px #1f0605;
+.corte-photo { background: #faead6; }
+.corte-photo img { mix-blend-mode: normal; }
+.product-media.corte-photo, .quick-media.corte-photo { padding: 0; }
+.photo-aging {
+  position: absolute;
+  bottom: 5%;
+  left: 5%;
+  padding: .45em .8em;
+  border-radius: 2em;
+  background: #391714;
+  color: #fff0db;
+  font-weight: 600;
+  font-size: clamp(12px, 1.1vw, 16px);
+  line-height: 1.1;
+  pointer-events: none;
 }
-.monogram--sliced .monogram-cat { color: inherit; }
-.monogram--sliced .monogram-note {
-  font-size: clamp(10px, 2.5vw, 12px);
-  color: #fff5e6;
-  margin-top: 6px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.monogram--sliced.monogram--large .monogram-note { font-size: 14px; margin-top: 14px; }
 .thumb .monogram-note, .mini-thumb .monogram-note { display: none; }
 #demo-receipt {
   margin:auto; padding:clamp(22px,5vw,44px); width:min(90vw,460px); max-height:85dvh;
