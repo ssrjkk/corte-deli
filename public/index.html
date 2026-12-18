@@ -32,7 +32,7 @@
         <a href="#scenarios" data-nav="scenarios">Наборы</a>
         <a href="#/catalog" data-nav="catalog">Каталог</a>
         <a href="#delivery">Доставка</a>
-        <a href="#shop" data-nav="shop">Гид</a>
+        <a href="#/orders" data-nav="orders">Заказы</a>
       </nav>
       <div class="head-actions">
         <details class="contact">
@@ -46,6 +46,7 @@
             <a href="#scenarios">Готовые наборы</a>
             <a href="#delivery">Получение заказа</a>
             <a href="#/privacy">О деморежиме</a>
+            <a href="#/orders">Заказы и склад</a>
           </div>
         </details>
         <button class="cart-btn" type="button" data-open-cart aria-label="Корзина, 0 позиций" aria-haspopup="dialog" aria-controls="cart" aria-expanded="false">
@@ -67,7 +68,7 @@
     <a href="#scenarios">Наборы</a>
     <a href="#/catalog" data-nav="catalog">Каталог</a>
     <a href="#delivery">Доставка</a>
-    <a href="#shop">Гид</a>
+    <a href="#/orders">Заказы</a>
   </nav>
 
   <main id="main" tabindex="-1">
@@ -208,7 +209,7 @@
       <div class="page-head page-head--checkout">
         <p class="kicker">Оформление</p>
         <h1 id="checkout-title">Последний шаг</h1>
-        <p class="lede" data-checkout-intro>Деморежим. Используйте вымышленные данные.</p>
+        <p class="lede" data-checkout-intro>Деморежим. Контакты и реквизиты не нужны. После оформления можно собрать или отменить заказ.</p>
       </div>
 
       <div class="checkout-empty" data-checkout-empty hidden>
@@ -244,7 +245,7 @@
                 <input type="radio" name="method" value="delivery">
                 <span class="method-body">
                   <strong>Доставка</strong>
-                  <span>Пункт выдачи, Яндекс или Экспресс</span>
+                  <span>Пункт выдачи, курьер или экспресс</span>
                 </span>
               </label>
             </fieldset>
@@ -253,33 +254,7 @@
               <label for="order-carrier">Служба доставки</label>
               <select id="order-carrier" name="carrier"><option value="cdek">Пункт выдачи</option><option value="yandex">Курьер</option><option value="drivee">Экспресс</option></select>
             </div>
-            <div class="field field--address" data-address-field hidden>
-              <label for="order-address">Адрес</label>
-              <input id="order-address" name="address" type="text" autocomplete="off" value="Демо, ул. Примерная, 1" placeholder="Город, улица, дом или пункт выдачи" aria-describedby="err-address">
-              <p class="field-error" id="err-address" data-error-for="address"></p>
-            </div>
             <p class="summary-note" data-delivery-note hidden></p>
-          </section>
-
-          <section class="checkout-block checkout-block--form" aria-labelledby="order-contact-title">
-            <h2 id="order-contact-title">Контакты</h2>
-            <div class="fields">
-              <div class="field">
-                <label for="order-name">Имя</label>
-                <input id="order-name" name="name" type="text" autocomplete="off" value="Гость" placeholder="Как к вам обращаться" aria-describedby="err-name">
-                <p class="field-error" id="err-name" data-error-for="name"></p>
-              </div>
-              <div class="field">
-                <label for="order-phone">Телефон</label>
-                <input id="order-phone" name="phone" type="tel" inputmode="tel" autocomplete="off" value="+70000000000" maxlength="30" placeholder="Тестовый номер" aria-describedby="err-phone">
-                <p class="field-error" id="err-phone" data-error-for="phone"></p>
-              </div>
-            </div>
-
-            <div class="field" data-comment-field>
-              <label for="order-comment">Комментарий <span class="optional">необязательно</span></label>
-              <textarea id="order-comment" name="comment" rows="3" placeholder="Нарезка, время, пожелания"></textarea>
-            </div>
           </section>
 
           <section class="checkout-block checkout-block--form" aria-labelledby="order-payment-title">
@@ -291,6 +266,10 @@
               <label class="method-card" data-pay-pickup><input type="radio" name="bankMethod" value="pay_on_pickup"><span class="method-body"><strong>При самовывозе</strong></span></label>
             </fieldset>
 
+            <div class="field" data-outcome>
+              <label for="outcome">Сценарий демооплаты</label>
+              <select id="outcome"><option value="success">Успешная оплата</option><option value="declined">Отказ и повторная попытка</option></select>
+            </div>
             <div class="consent">
               <input id="order-consent" name="consent" type="checkbox" aria-describedby="err-consent">
               <label for="order-consent">Понимаю, что это демонстрация. <a href="#/privacy">О деморежиме</a>.</label>
@@ -310,7 +289,7 @@
             </dl>
             <p class="estimate-row"><span>Итого</span><strong data-estimate></strong></p>
             <p class="summary-note" data-shipping-threshold></p>
-            <p class="summary-note summary-note--weight" data-approx-note hidden>Лавка подтвердит фактический вес и окончательную сумму.</p>
+            <p class="summary-note summary-note--weight" data-approx-note hidden>Стоимость рассчитывается по весу каждой порции.</p>
             <p class="summary-note" data-checkout-instruction>Демонстрация без оплаты и отправки данных.</p>
             <button class="btn btn-solid summary-submit" type="submit">Завершить демозаказ</button>
             <p class="checkout-status" role="status" aria-live="polite" data-checkout-status></p>
@@ -326,10 +305,28 @@
       </div>
       <div class="legal">
         <h2>Демонстрационный заказ</h2>
-        <p>Упаковка CORTE создана для портфолио. Все цены и тарифы условные. Получатель заказа и платёжная система не подключены. Используйте только вымышленные данные.</p>
+        <p>Упаковка CORTE создана для портфолио. Все цены и тарифы условные. Получатель заказа и платёжная система не подключены. Все действия с оплатой и доставкой имитируются.</p>
         <h2>Что остаётся в браузере</h2>
-        <p>Корзина сохраняется на этом устройстве. Контакты не передаются на сервер. После завершения демозаказа форма сбрасывается.</p>
+        <p>Корзина, заказы и остатки хранятся в этом браузере. Сбросить историю и остатки можно в разделе «Заказы».</p>
         <p><a class="link-arrow" href="#/checkout">Вернуться к оформлению <span aria-hidden="true">→</span></a></p>
+      </div>
+    </section>
+    <section class="view" data-view="orders" hidden aria-labelledby="orders-title">
+      <div class="page-head">
+        <p class="kicker">CORTE · Демо</p>
+        <h1 id="orders-title">Заказы и склад</h1>
+        <p class="lede">Пройдите путь от сборки до выдачи. Оплата и возвраты учебные. История доступна только в этом браузере.</p>
+        <a class="link-arrow" href="#/catalog">Выбрать товары →</a>
+      </div>
+      <div class="order-desk">
+        <div data-orders aria-live="polite"></div>
+        <aside>
+          <details class="ticket">
+            <summary>Остатки на складе</summary>
+            <div data-stock></div>
+          </details>
+          <button type="button" class="btn btn-ghost btn-sm" data-reset-shop>Сбросить заказы и склад</button>
+        </aside>
       </div>
     </section>
   </main>
@@ -342,7 +339,7 @@
       </div>
       <div class="foot-col"><h2>Витрина</h2><nav><a href="#/catalog">Каталог</a><a href="#scenarios">Наборы</a></nav></div>
       <div class="foot-col"><h2>Выбор</h2><nav><a href="#shop">Гид по выдержке</a><a href="#delivery">Доставка</a></nav></div>
-      <div class="foot-col"><h2>Проект</h2><nav><a href="#/privacy">Деморежим</a><a href="https://github.com/ssrjkk/corte-deli" rel="noopener noreferrer">GitHub ↗</a></nav></div>
+      <div class="foot-col"><h2>Проект</h2><nav><a href="#/orders">Заказы и склад</a><a href="#/privacy">Деморежим</a><a href="https://github.com/ssrjkk/corte-deli" rel="noopener noreferrer">GitHub ↗</a></nav></div>
     </div>
     <div class="foot-bottom">
       <p>© 2026 «CORTE»</p>
@@ -387,7 +384,7 @@
     </div>
     <div class="cart-body" data-cart-body></div>
     <div class="cart-foot" data-cart-foot>
-      <p class="cart-note" data-cart-note hidden>Лавка подтвердит фактический вес и окончательную сумму.</p>
+      <p class="cart-note" data-cart-note hidden>Стоимость рассчитывается по весу каждой порции.</p>
       <p class="cart-total"><span data-cart-total-label>Итого</span><strong data-total>0&nbsp;₽</strong></p>
       <a class="btn btn-solid" data-go-checkout href="#/checkout">Оформить заказ</a>
     </div>
@@ -404,7 +401,7 @@
     <div data-demo-lines></div>
     <strong data-demo-total></strong>
     <p>Данные никуда не отправлены. Деньги не списаны.</p>
-    <button type="button" class="btn btn-solid">К каталогу</button>
+    <button type="button" class="btn btn-solid">Открыть заказ</button>
   </dialog>
 </body>
 </html>

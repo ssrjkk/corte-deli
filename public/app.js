@@ -1,5 +1,7 @@
 import { buildSearch, catalogHash, catalogState, recommendations, ingredient } from './assets/catalog.js';
-import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
+import { validWeight } from './assets/checkout.js';
+
+import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
 
 (() => {
   'use strict';
@@ -68,7 +70,6 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
     summaryPayment: document.querySelector('[data-summary-payment]'),
     approxNote: document.querySelector('[data-approx-note]'),
     checkoutStatus: document.querySelector('[data-checkout-status]'),
-    addressField: document.querySelector('[data-address-field]'),
     cart: document.querySelector('[data-cart]'),
     cartBody: document.querySelector('[data-cart-body]'),
     cartFoot: document.querySelector('[data-cart-foot]'),
@@ -673,11 +674,120 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
   let cart = loadCart();
   const cartCount = () => cart.reduce((sum, line) => sum + line.qty, 0);
   const needsQuote = () => cart.some(line => line.kind === 'quote');
-  const deliveryRates = {freeFrom:5000, deliveryOptions:[{id:'cdek',cost:290, freeEligible:true},{id:'yandex',cost:490},{id:'drivee',cost:790}]};
+  const deliveryRates = rates;
   const availability = new Map();
+  const orderKey = 'corte_orders_v1';
+  const readOrders = () => JSON.parse(localStorage.getItem(orderKey) || '[]');
+  let orders = [];
+  try { orders = readOrders(); } catch { /* Show storage errors when saving. */ }
+  function refreshStock() {
+    for (const product of byId.values()) {
+      const left = stock(product, orders);
+      availability.set(product.id, product.kind === 'weight' ? Math.floor(left / 50) : left);
+    }
+  }
+  refreshStock();
+
+  async function saveOrders(update) {
+    const save = () => {
+      const current = readOrders();
+      const updated = update(current);
+      localStorage.setItem(orderKey, JSON.stringify(updated));
+      orders = updated;
+      refreshStock();
+    };
+    if (navigator.locks) await navigator.locks.request(orderKey, save);
+    else save();
+  }
+
+  const states = {declined:'Платёж отклонён', new:'Принят', packing:'В сборке',
+    ready:'Готов к выдаче', done:'Получен', cancelled:'Отменён'};
+  const advance = {declined:['Повторить оплату','new'], new:['Начать сборку','packing'],
+    packing:['Завершить сборку','ready'], ready:['Подтвердить получение','done']};
+  const methods = {pickup:'Самовывоз', cdek:'Пункт выдачи', yandex:'Курьер', drivee:'Экспресс'};
+  const orderList = document.querySelector('[data-orders]');
+  const storageError = error => error instanceof DOMException || error instanceof SyntaxError
+    ? 'Браузер не смог сохранить заказ. Проверьте доступ к локальному хранилищу.' : error.message;
+  function renderOrders() {
+    orderList.replaceChildren();
+    if (!orders.length) orderList.append(make('p', 'lede', 'Заказов пока нет. Соберите корзину и оформите первый демозаказ.'));
+    for (const order of orders) {
+      const card = make('article', 'ticket');
+      const delivery = order.carrier !== 'pickup';
+      const status = delivery && order.state === 'ready' ? 'В пути' : states[order.state];
+      const payment = order.refunded ? 'Возврат' : order.paid ? 'Оплачено' :
+        order.state === 'cancelled' ? 'Без списания' : 'Не оплачено';
+      card.append(make('p','kicker', '№ ' + order.number + ' · ' + new Date(order.date).toLocaleString('ru-RU')),
+        make('h2', null, status), make('p',null, methods[order.carrier] + ' · ' + paymentText(order.payment) + ' · ' + payment));
+      for (const line of order.lines) {
+        const row = make('div','ticket-row');
+        const p = byId.get(line.id);
+        const qty = line.grams ? line.qty + ' × ' + line.grams + ' г' : line.qty + ' шт.';
+        const title = make('a',null,displayTitleOf(p));
+        title.href = '#/p/' + p.id;
+        const info = make('div');
+        info.append(title,make('small',null, qty + ' · На складе ' + stock(p,orders) + (line.grams ? ' г' : ' шт.')));
+        row.append(info,make('strong',null,priceText(line.sum)));
+        card.append(row);
+      }
+      const total = make('div','ticket-row');
+      total.append(make('span',null,'Доставка ' + priceText(order.delivery)),make('strong',null,'Итого ' + priceText(order.total)));
+      card.append(total);
+      const actions = make('div','ticket-actions');
+      const button = (text, action, primary) => {
+        const btn = make('button','btn btn-sm ' + (primary ? 'btn-solid' : 'btn-ghost'),text);
+        btn.type = 'button';
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            await saveOrders(all => {
+              const item = all.find(o => o.number === order.number && o.date === order.date);
+              if (!item || item.state !== order.state) throw Error('Заказ изменился в другой вкладке');
+              return all.map(o => o === item ? transition(o,action) : o);
+            });
+            renderOrders();
+            orderList.querySelector('[data-number="' + order.number + '"] h2')?.focus({preventScroll:true});
+          } catch (err) { btn.disabled = false; showToast(storageError(err)); }
+        };
+        actions.append(btn);
+      };
+      card.dataset.number = order.number;
+      card.querySelector('h2').tabIndex = -1;
+      if (advance[order.state]) {
+        const [text, action] = advance[order.state];
+        button(delivery && action === 'ready' ? 'Передать в доставку' :
+          action === 'done' && !order.paid ? 'Оплатить и получить' : text,action,true);
+        button(order.paid ? 'Отменить и вернуть оплату' : 'Отменить заказ','cancelled',false);
+      }
+      card.append(actions);
+      orderList.append(card);
+    }
+    const inventory = document.querySelector('[data-stock]');
+    inventory.replaceChildren();
+    for (const p of byId.values()) {
+      const row = make('div','ticket-row');
+      const title = make('a',null,displayTitleOf(p));
+      title.href = '#/p/' + p.id;
+      row.append(title,make('strong',null,stock(p,orders) + (p.kind === 'weight' ? ' г' : ' шт.')));
+      inventory.append(row);
+    }
+  }
+  document.querySelector('[data-reset-shop]').onclick = async () => {
+    if (!confirm('Очистить историю демозаказов и восстановить все остатки?')) return;
+    try { await saveOrders(() => []); renderOrders(); } catch (err) { showToast(storageError(err)); }
+  };
+  window.addEventListener('storage', e => {
+    if (e.key !== orderKey && e.key !== null) return;
+    orders = readOrders();
+    refreshStock();
+    if (routeName === 'orders') renderOrders();
+  });
+
   const canAdd = (id, extra = 1) => {
     const line = cart.find(item => item.id === id);
-    const limit = Math.min(20, availability.get(id) ?? 20);
+    const limit = Math.min(20, line?.kind === 'weight'
+      ? Math.floor(stock(byId.get(id), orders) / (line.weightG || 50))
+      : availability.get(id) ?? 20);
     if ((line?.qty || 0) + extra <= limit) return true;
     const name = displayTitleOf(byId.get(id));
     showToast(limit ? name + ' · можно добавить до ' + limit + ' шт. всего' : name + ' · закончился');
@@ -705,7 +815,7 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
   const totalLabel = () => needsQuote() ? 'До согласования' : cartHasWeight() ? 'Ориентир по товарам' : 'Товары';
   const confirmationNote = () => needsQuote()
     ? 'Согласуем наличие, вес и цену позиций по запросу вместе с остальным заказом. Оплата после подтверждения.'
-    : 'Лавка подтвердит фактический вес и окончательную сумму.';
+    : 'Стоимость рассчитывается по весу каждой порции.';
   const lineSumText = (line) => {
     if (line.kind === 'quote') return 'По запросу';
     if (line.kind !== 'weight') return priceText(line.price * line.qty);
@@ -892,7 +1002,6 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
       el.checkoutStatus.textContent = '';
       return;
     }
-    configureCheckout();
     renderCheckoutLines();
     updateCheckoutTotals();
     syncMethod();
@@ -1188,7 +1297,7 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
   };
 
   const clearErrors = () => {
-    ['name', 'phone', 'address', 'consent'].forEach((name) => setFieldError(name, ''));
+    setFieldError('consent', '');
   };
 
   const selectedMethod = () =>
@@ -1199,7 +1308,6 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
 
   const carrierName = () => el.orderForm.elements.carrier.selectedOptions[0].textContent;
 
-  const configureCheckout = () => { document.querySelector('[data-checkout-intro]').textContent = 'Демонстрационный заказ. Поля заполнены примером, используйте вымышленные данные.'; };
   const syncDeliveryEstimate = () => {
     const delivery = selectedMethod() === 'delivery';
     const option = deliveryRates?.deliveryOptions?.find(item => item.id === el.orderForm.elements.carrier.value);
@@ -1207,34 +1315,31 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
     const sum = cartFixedTotal() + weights.reduce((acc, cost) => acc + (cost ?? 0), 0);
     const complete = !needsQuote() && !weights.includes(null);
     const threshold = option?.freeEligible ? deliveryRates.freeFrom : null;
-    const cost = !delivery ? 0 : threshold && complete && sum >= threshold ? 0 : option?.cost;
+    const cost = shipping(delivery ? option.id : 'pickup', sum);
     const known = Number.isFinite(cost);
     el.orderForm.querySelector('[data-shipping-cost]').textContent = known ? priceText(cost) : 'По согласованию';
     el.orderForm.querySelector('[data-estimate]').textContent = known && complete
       ? (cartHasWeight() ? '≈ ' : '') + priceText(sum + cost) : 'После согласования';
     el.orderForm.querySelector('[data-shipping-threshold]').textContent = threshold
-      ? 'Бесплатно от ' + priceText(threshold) + ' после подтверждения суммы товаров.' : '';
+      ? 'Бесплатно от ' + priceText(threshold) + '.' : '';
   };
 
   const syncMethod = () => {
     const delivery = selectedMethod() === 'delivery';
-    el.addressField.hidden = !delivery;
     el.orderForm.querySelector('[data-carrier-field]').hidden = !delivery;
     const pickupBank = el.orderForm.querySelector('[data-pay-pickup]');
     pickupBank.hidden = delivery;
     pickupBank.querySelector('input').disabled = delivery;
     el.orderForm.querySelector('[data-delivery-note]').hidden = !delivery;
     el.orderForm.querySelector('[data-delivery-note]').textContent='Демонстрационный тариф. Данные остаются в браузере.';
-    el.orderForm.querySelector('#order-address').placeholder = el.orderForm.elements.carrier.value === 'cdek'
-      ? 'Город и адрес или код пункта выдачи' : 'Город, улица, дом, квартира';
     if (delivery && selectedPayment() === 'pay_on_pickup') el.orderForm.elements.bankMethod.value='card';
     syncPayment();
-    if (!delivery) setFieldError('address', '');
     syncDeliveryEstimate();
     if (el.summaryMethod) el.summaryMethod.textContent = delivery ? carrierName() : 'Самовывоз';
   };
 
   const syncPayment = () => {
+    el.orderForm.querySelector('[data-outcome]').hidden = selectedPayment() === 'pay_on_pickup';
     if (el.summaryPayment) el.summaryPayment.textContent = paymentText(selectedPayment());
   };
 
@@ -1246,50 +1351,6 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
   const resetCheckoutFeedback = () => {
     clearErrors();
     clearCheckoutResult();
-  };
-
-  const collectOrder = () => {
-    const form = el.orderForm;
-    const nameInput = form.elements.namedItem('name');
-    const phoneInput = form.elements.namedItem('phone');
-    const addressInput = form.elements.namedItem('address');
-    const commentInput = form.elements.namedItem('comment');
-    const consentInput = form.elements.namedItem('consent');
-
-    const values = {
-      name: nameInput.value.trim(),
-      phone: phoneInput.value.trim(),
-      method: selectedMethod(),
-      address: addressInput.value.trim(),
-      comment: commentInput.value.trim(),
-      payment: selectedPayment(),
-      consent: Boolean(consentInput?.checked),
-    };
-
-    let invalid = null;
-    if (values.name.length < 2) {
-      setFieldError('name', 'Укажите имя');
-      invalid = invalid ?? nameInput;
-    }
-    const phone = normalizeCheckoutPhone(values.phone);
-    if (!phone) {
-      setFieldError('phone', 'Введите номер +7 и 10 цифр');
-      invalid = invalid ?? phoneInput;
-    } else {
-      values.phone = phone;
-    }
-    const invalidWeight = el.checkoutLines.querySelector('[data-line-weight][aria-invalid="true"]');
-    if (invalidWeight) invalid = invalid ?? invalidWeight;
-    if (values.method === 'delivery' && values.address.length < 5) {
-      setFieldError('address', 'Укажите адрес доставки');
-      invalid = invalid ?? addressInput;
-    }
-    if (!values.consent) {
-      setFieldError('consent', 'Подтвердите деморежим');
-      invalid = invalid ?? consentInput;
-    }
-
-    return { values, invalid };
   };
 
   const focusField = (input) => {
@@ -1312,21 +1373,43 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
 
     clearErrors();
     clearCheckoutResult();
-    const { values, invalid } = collectOrder();
-    if (invalid) {
-      setCheckoutStatus(invalid.hasAttribute('data-line-weight') ? 'Укажите целый вес порции от 50 до 2 000 г.' : 'Проверьте выделенные поля.', true);
-      focusField(invalid);
+    const form = el.orderForm;
+    const consent = form.elements.consent;
+    const invalid = el.checkoutLines.querySelector('[data-line-weight][aria-invalid="true"]');
+    if (invalid || !consent.checked) {
+      if (!consent.checked) setFieldError('consent', 'Подтвердите деморежим');
+      setCheckoutStatus(invalid ? 'Укажите вес от 50 до 2 000 г.' : 'Подтвердите деморежим.', true);
+      focusField(invalid || consent);
       return;
     }
-
+    const submit = form.querySelector('.summary-submit');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    const carrier = selectedMethod() === 'delivery' ? form.elements.carrier.value : 'pickup';
+    const payment = selectedPayment();
+    const snapshot = JSON.stringify(cart);
+    try {
+      await saveOrders(all => {
+        if (snapshot !== JSON.stringify(cart) || !cart.length) throw Error('Проверьте изменения в корзине');
+        return [purchase(byId,all,cart,carrier,payment,form.elements.outcome.value === 'declined'), ...all];
+      });
+    } catch (error) {
+      setCheckoutStatus(storageError(error), true);
+      return;
+    } finally {
+      submit.disabled = false;
+    }
+    const order = orders[0];
+    document.querySelector('#receipt-title').textContent = '№ ' + order.number + ' · ' + states[order.state];
     const receipt = document.querySelector('#demo-receipt');
+    receipt.querySelector('button').textContent = order.state === 'declined' ? 'К повторной оплате' : 'Открыть заказ';
     const content = receipt.querySelector('[data-demo-lines]');
     content.replaceChildren();
     for (const line of cart) content.append(make('p', null, line.title + ' · ' + lineQuantityText(line)));
-    receipt.querySelector('[data-demo-total]').textContent = paymentText(values.payment) + ' · ' + el.orderForm.querySelector('[data-estimate]').textContent;
+    receipt.querySelector('[data-demo-total]').textContent = paymentText(payment) + ' · ' + priceText(order.total);
     receipt.querySelector('button').onclick = () => {
       receipt.close();
-      location.hash = '/catalog';
+      location.hash = '/orders';
     };
     cart = [];
     el.orderForm.reset();
@@ -1380,12 +1463,16 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
     }
     if (/^\/catalog\/?(?:\?|$)/.test(hash)) return { name: 'catalog', filters: catalogState(hash, data) };
     if (hash === '/checkout' || hash === '/checkout/') return { name: 'checkout' };
+    if (hash === '/orders') return {name:'orders'};
     if (hash === '/privacy' || hash === '/privacy/') return { name: 'privacy' };
     if (!hash.startsWith('/')) return { name: 'home', target: hash };
     return { name: 'home' };
   };
 
   const updateNav = () => {
+    const orderLink = document.querySelector('[data-nav="orders"]');
+    if (routeName === 'orders') orderLink.setAttribute('aria-current', 'page');
+    else orderLink.removeAttribute('aria-current');
     el.navCatalog.forEach((link) => {
       if (routeName === 'catalog') link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -1395,6 +1482,7 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
   const setTitle = (route) => {
     if (route.name === 'catalog') document.title = 'Каталог — CORTE';
     else if (route.name === 'checkout') document.title = 'Оформление заказа — CORTE';
+    else if (route.name === 'orders') document.title = 'Заказы и склад — CORTE';
     else if (route.name === 'privacy') document.title = 'О деморежиме — CORTE';
     else if (route.name === 'home') document.title = 'CORTE — лавка деликатесов';
   };
@@ -1413,6 +1501,7 @@ import { normalizeCheckoutPhone, validWeight } from './assets/checkout.js';
     updateNav();
     setTitle(parsed);
 
+    if (parsed.name === 'orders') renderOrders();
     if (parsed.name === 'product') renderProduct(parsed.id);
     if (parsed.name === 'checkout') {
       resetCheckoutFeedback();

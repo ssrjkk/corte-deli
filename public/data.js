@@ -2951,12 +2951,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1184.webp",
       "thumb": "assets/img/thumbs/ct-1184.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "80 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Апельсин в темном шоколаде, 80 г. Наличие и цену подтвердим в лавке."
+      "desc": "Апельсин в темном шоколаде, 80 г. Цена за упаковку."
     },
     {
       "id": "ct-1185",
@@ -2966,12 +2966,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": null,
       "thumb": null,
-      "price": null,
-      "label": "по запросу",
+      "price": 2890,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Большая сковородка для подачи из дуба. Уточним размеры, наличие и стоимость."
+      "desc": "Большая сковородка для подачи из дуба. Цена за штуку."
     },
     {
       "id": "ct-1186",
@@ -2981,12 +2981,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": null,
       "thumb": null,
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "80 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Клубника в темном шоколаде, 80 г. Наличие и цену подтвердим в лавке."
+      "desc": "Клубника в темном шоколаде, 80 г. Цена за упаковку."
     },
     {
       "id": "ct-1187",
@@ -2996,12 +2996,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1187.webp",
       "thumb": "assets/img/thumbs/ct-1187.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "70 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Манго в темном шоколаде, 70 г. Наличие и цену подтвердим в лавке."
+      "desc": "Манго в темном шоколаде, 70 г. Цена за упаковку."
     },
     {
       "id": "ct-1188",
@@ -3011,12 +3011,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": null,
       "thumb": null,
-      "price": null,
-      "label": "по запросу",
+      "price": 3590,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Набор сервировочных досок из темного дуба. Уточним размеры, наличие и стоимость."
+      "desc": "Набор сервировочных досок из темного дуба. Цена за штуку."
     },
     {
       "id": "ct-1189",
@@ -3026,12 +3026,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1189.webp",
       "thumb": "assets/img/thumbs/ct-1189.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 290,
+      "label": "20 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка белого и клубничного шоколада с имбирём, 20 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка белого и клубничного шоколада с имбирём, 20 г. Цена за упаковку."
     },
     {
       "id": "ct-1190",
@@ -3041,12 +3041,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1190.webp",
       "thumb": "assets/img/thumbs/ct-1190.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "60 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка белого шоколада, 60 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка белого шоколада, 60 г. Цена за упаковку."
     },
     {
       "id": "ct-1191",
@@ -3056,12 +3056,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1191.webp",
       "thumb": "assets/img/thumbs/ct-1191.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 290,
+      "label": "20 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка белого шоколада с матча «КРЕОЛА», 20 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка белого шоколада с матча «КРЕОЛА», 20 г. Цена за упаковку."
     },
     {
       "id": "ct-1192",
@@ -3071,12 +3071,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1192.webp",
       "thumb": "assets/img/thumbs/ct-1192.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "60 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка белого шоколада с орехом кешью, 60 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка белого шоколада с орехом кешью, 60 г. Цена за упаковку."
     },
     {
       "id": "ct-1193",
@@ -3086,12 +3086,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": null,
       "thumb": null,
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "60 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка молочного шоколада «Дубайский», 60 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка молочного шоколада «Дубайский», 60 г. Цена за упаковку."
     },
     {
       "id": "ct-1194",
@@ -3101,12 +3101,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1194.webp",
       "thumb": "assets/img/thumbs/ct-1194.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "60 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка молочного шоколада, 60 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка молочного шоколада, 60 г. Цена за упаковку."
     },
     {
       "id": "ct-1195",
@@ -3116,12 +3116,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1195.webp",
       "thumb": "assets/img/thumbs/ct-1195.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 290,
+      "label": "20 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка молочного шоколада с кокосом и воздушным рисом в карамели, 20 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка молочного шоколада с кокосом и воздушным рисом в карамели, 20 г. Цена за упаковку."
     },
     {
       "id": "ct-1196",
@@ -3131,12 +3131,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1196.webp",
       "thumb": "assets/img/thumbs/ct-1196.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "60 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка молочного шоколада с грецким орехом и клюквой, 60 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка молочного шоколада с грецким орехом и клюквой, 60 г. Цена за упаковку."
     },
     {
       "id": "ct-1197",
@@ -3146,12 +3146,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1197.webp",
       "thumb": "assets/img/thumbs/ct-1197.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "60 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка молочного шоколада с фундуком, миндалем, арахисом, 60 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка молочного шоколада с фундуком, миндалем, арахисом, 60 г. Цена за упаковку."
     },
     {
       "id": "ct-1198",
@@ -3161,12 +3161,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1198.webp",
       "thumb": "assets/img/thumbs/ct-1198.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "60 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка темного шоколада, 60 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка темного шоколада, 60 г. Цена за упаковку."
     },
     {
       "id": "ct-1199",
@@ -3176,12 +3176,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": "assets/img/ct-1199.webp",
       "thumb": "assets/img/thumbs/ct-1199.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 590,
+      "label": "60 г",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Плитка темного шоколада с фундуком и клюквой, 60 г. Наличие и цену подтвердим в лавке."
+      "desc": "Плитка темного шоколада с фундуком и клюквой, 60 г. Цена за упаковку."
     },
     {
       "id": "ct-1200",
@@ -3191,12 +3191,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": null,
       "thumb": null,
-      "price": null,
-      "label": "по запросу",
+      "price": 1890,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Поднос деревянный из темного дуба 20х30 см, 20х30 см. Уточним размеры, наличие и стоимость."
+      "desc": "Поднос деревянный из темного дуба 20х30 см. Цена за штуку."
     },
     {
       "id": "ct-1201",
@@ -3206,12 +3206,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": null,
       "thumb": null,
-      "price": null,
-      "label": "по запросу",
+      "price": 1490,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Сервировочная доска из дуба. Уточним размеры, наличие и стоимость."
+      "desc": "Сервировочная доска из дуба. Цена за штуку."
     },
     {
       "id": "ct-1202",
@@ -3221,12 +3221,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": null,
       "thumb": null,
-      "price": null,
-      "label": "по запросу",
+      "price": 3000,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Подарочный сертификат. Уточните номинал и условия в лавке."
+      "desc": "Сертификат подарочный. Демонстрационный номинал 3 000 ₽."
     },
     {
       "id": "ct-1203",
@@ -3236,12 +3236,12 @@ window.SITE_DATA = {
       "aging": null,
       "image": null,
       "thumb": null,
-      "price": null,
-      "label": "по запросу",
+      "price": 990,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Сумка шоппер 45х30 см с двумя принтами, 45х30 см. Уточним размеры, наличие и стоимость."
+      "desc": "Сумка шоппер 45х30 см с двумя принтами. Цена за штуку."
     },
     {
       "id": "ct-1204",
@@ -3251,12 +3251,12 @@ window.SITE_DATA = {
       "aging": 12,
       "image": "assets/img/corte-leg.webp",
       "thumb": "assets/img/thumbs/corte-leg.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 27900,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Целый окорок 12 месяцев. Подберём окорок и согласуем вес и цену до оплаты."
+      "desc": "Хамон, окорок, выдержка 12 мес.. Цена за штуку."
     },
     {
       "id": "ct-1205",
@@ -3266,12 +3266,12 @@ window.SITE_DATA = {
       "aging": 14,
       "image": "assets/img/corte-leg.webp",
       "thumb": "assets/img/thumbs/corte-leg.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 29800,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Целый окорок 14 месяцев. Подберём окорок и согласуем вес и цену до оплаты."
+      "desc": "Хамон, окорок, выдержка 14 мес.. Цена за штуку."
     },
     {
       "id": "ct-1206",
@@ -3281,12 +3281,12 @@ window.SITE_DATA = {
       "aging": 20,
       "image": "assets/img/corte-leg.webp",
       "thumb": "assets/img/thumbs/corte-leg.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 35500,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Целый окорок 20 месяцев. Подберём окорок и согласуем вес и цену до оплаты."
+      "desc": "Хамон, окорок, выдержка 20 мес.. Цена за штуку."
     },
     {
       "id": "ct-1207",
@@ -3296,12 +3296,12 @@ window.SITE_DATA = {
       "aging": 18,
       "image": "assets/img/corte-leg.webp",
       "thumb": "assets/img/thumbs/corte-leg.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 33600,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Целый окорок 18 месяцев. Подберём окорок и согласуем вес и цену до оплаты."
+      "desc": "Хамон, окорок, выдержка 18 мес.. Цена за штуку."
     },
     {
       "id": "ct-1208",
@@ -3311,12 +3311,12 @@ window.SITE_DATA = {
       "aging": 16,
       "image": "assets/img/corte-leg.webp",
       "thumb": "assets/img/thumbs/corte-leg.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 31700,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Целый окорок 16 месяцев. Подберём окорок и согласуем вес и цену до оплаты."
+      "desc": "Хамон, окорок, выдержка 16 мес.. Цена за штуку."
     },
     {
       "id": "ct-1209",
@@ -3326,12 +3326,12 @@ window.SITE_DATA = {
       "aging": 10,
       "image": "assets/img/corte-leg.webp",
       "thumb": "assets/img/thumbs/corte-leg.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 26000,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Целый окорок 10 месяцев. Подберём окорок и согласуем вес и цену до оплаты."
+      "desc": "Хамон, окорок, выдержка 10 мес. Цена за штуку."
     },
     {
       "id": "ct-1210",
@@ -3341,12 +3341,12 @@ window.SITE_DATA = {
       "aging": 8,
       "image": "assets/img/corte-leg.webp",
       "thumb": "assets/img/thumbs/corte-leg.webp",
-      "price": null,
-      "label": "по запросу",
+      "price": 24100,
+      "label": "1 шт.",
       "grams": null,
-      "kind": "quote",
+      "kind": "pack",
       "perKg": null,
-      "desc": "Целый окорок 8 месяцев. Подберём окорок и согласуем вес и цену до оплаты."
+      "desc": "Хамон, окорок, выдержка 8 мес.. Цена за штуку."
     }
   ]
 };
