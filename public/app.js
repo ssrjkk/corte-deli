@@ -661,9 +661,11 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     };
   };
 
+  let storedCart;
   const loadCart = () => {
     try {
-      const parsed = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+      storedCart = localStorage.getItem(CART_KEY);
+      const parsed = JSON.parse(storedCart || '[]');
       if (!Array.isArray(parsed)) return [];
       return parsed.map(normalizeLine).filter(Boolean);
     } catch {
@@ -688,11 +690,15 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   }
   refreshStock();
 
-  async function saveOrders(update) {
+  async function saveOrders(update, checkout = false) {
     const save = () => {
       const current = readOrders();
       const updated = update(current);
       localStorage.setItem(orderKey, JSON.stringify(updated));
+      if (checkout) {
+        localStorage.removeItem(CART_KEY);
+        storedCart = null;
+      }
       orders = updated;
       refreshStock();
     };
@@ -777,10 +783,16 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     try { await saveOrders(() => []); renderOrders(); } catch (err) { showToast(storageError(err)); }
   };
   window.addEventListener('storage', e => {
+    if (e.key === CART_KEY || e.key === null) {
+      cart = loadCart();
+      el.orderForm.elements.consent.checked = false;
+      syncCart();
+    }
     if (e.key !== orderKey && e.key !== null) return;
     orders = readOrders();
     refreshStock();
     if (routeName === 'orders') renderOrders();
+    if (routeName === 'catalog') showCatalog(catalogState(location.hash, data));
   });
 
   const canAdd = (id, extra = 1) => {
@@ -790,6 +802,10 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
       : availability.get(id) ?? 20);
     if ((line?.qty || 0) + extra <= limit) return true;
     const name = displayTitleOf(byId.get(id));
+    if (line?.kind === 'weight') {
+      showToast(name + ' · на складе ' + stock(byId.get(id),orders) + ' г');
+      return false;
+    }
     showToast(limit ? name + ' · можно добавить до ' + limit + ' шт. всего' : name + ' · закончился');
     return false;
   };
@@ -827,8 +843,11 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     : `${line.label} × ${line.qty}`;
   const persist = () => {
     try {
-      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      const raw = JSON.stringify(cart);
+      localStorage.setItem(CART_KEY, raw);
+      storedCart = raw;
     } catch {
+      storedCart = undefined;
       /* приватный режим — корзина живёт до перезагрузки */
     }
   };
@@ -1222,7 +1241,7 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
           make(
             'p',
             'product-note',
-            'Нарезаем по весу. Точную сумму подтвердим после взвешивания.',
+            'Выберите вес порции в корзине. Сумма пересчитается сразу.',
           ),
         );
       }
@@ -1387,12 +1406,13 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     submit.disabled = true;
     const carrier = selectedMethod() === 'delivery' ? form.elements.carrier.value : 'pickup';
     const payment = selectedPayment();
-    const snapshot = JSON.stringify(cart);
+    const snapshot = storedCart;
     try {
       await saveOrders(all => {
-        if (snapshot !== JSON.stringify(cart) || !cart.length) throw Error('Проверьте изменения в корзине');
+        if (!snapshot || snapshot !== storedCart || snapshot !== localStorage.getItem(CART_KEY) || !cart.length)
+          throw Error('Корзина изменилась или недоступна. Проверьте её перед оформлением.');
         return [purchase(byId,all,cart,carrier,payment,form.elements.outcome.value === 'declined'), ...all];
-      });
+      }, true);
     } catch (error) {
       setCheckoutStatus(storageError(error), true);
       return;
@@ -1413,7 +1433,6 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     };
     cart = [];
     el.orderForm.reset();
-    persist();
     syncCart();
     receipt.showModal();
   };
