@@ -788,6 +788,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
   };
   window.addEventListener('storage', e => {
     if (e.key === CART_KEY || e.key === null) {
+      hideToast();
       cart = loadCart();
       el.orderForm.elements.consent.checked = false;
       syncCart();
@@ -859,6 +860,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
 
   const hideToast = () => {
     el.toast.classList.remove('is-shown');
+    el.toast.querySelector('.toast-action')?.remove();
   };
 
   const showToast = (text, action = null) => {
@@ -1113,10 +1115,22 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     if (index < 0) return;
     const [line] = cart.splice(index, 1);
     persist();
+    const revision = storedCart;
     syncCart(false);
     showToast(`«${line.title}» удалено`, {
       label: 'Вернуть',
       onClick: () => {
+        // A storage event can be queued behind this click. Compare the actual
+        // saved cart revision as well as the one the current tab has seen.
+        let unchanged = revision === storedCart;
+        if (unchanged && revision !== undefined) {
+          try { unchanged = localStorage.getItem(CART_KEY) === revision; }
+          catch { unchanged = false; }
+        }
+        if (!unchanged || cart.some(item => item.key === key)) {
+          showToast('Корзина изменилась. Проверьте её перед восстановлением товара.');
+          return;
+        }
         cart.splice(Math.min(index, cart.length), 0, line);
         persist();
         syncCart(true);
