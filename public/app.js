@@ -696,11 +696,35 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
 
   async function saveOrders(update, checkout = false, reset = false) {
     const save = () => {
-      const current = reset ? [] : readOrders();
+      const previousRaw = checkout ? localStorage.getItem(orderKey) : null;
+      const current = reset ? [] : checkout ? parseStoredOrders(previousRaw) : readOrders();
       const updated = update(current);
-      localStorage.setItem(orderKey, JSON.stringify(updated));
+      const updatedRaw = JSON.stringify(updated);
+      localStorage.setItem(orderKey, updatedRaw);
       if (checkout) {
-        localStorage.removeItem(CART_KEY);
+        try {
+          localStorage.removeItem(CART_KEY);
+        } catch (cleanupError) {
+          // The order was written before cart cleanup. Compensate while holding
+          // the order lock, but never overwrite a different order revision.
+          try {
+            if (localStorage.getItem(orderKey) !== updatedRaw) throw Error('order revision changed');
+            if (previousRaw === null) localStorage.removeItem(orderKey);
+            else localStorage.setItem(orderKey, previousRaw);
+            orders = current;
+            historyError = null;
+            refreshStock();
+          } catch (rollbackError) {
+            // The saved outcome may be uncertain. Avoid a blind retry and
+            // direct the customer to check local order history first.
+            cartStorageAvailable = false;
+            try { orders = readOrders(); historyError = null; }
+            catch (readError) { orders = updated; historyError = readError; }
+            refreshStock();
+            throw Error('Не удалось завершить сохранение. Проверьте историю демо-заказов перед повтором.');
+          }
+          throw cleanupError;
+        }
         storedCart = null;
         cartStorageAvailable = true;
         cartEpoch++;
