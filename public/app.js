@@ -661,19 +661,22 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     };
   };
 
-  let storedCart;
-  const loadCart = () => {
+  const readCartSnapshot = () => {
+    let revision;
+    try { revision = localStorage.getItem(CART_KEY); }
+    catch { return null; }
+    let lines = [];
     try {
-      storedCart = localStorage.getItem(CART_KEY);
-      const parsed = JSON.parse(storedCart || '[]');
-      if (!Array.isArray(parsed)) return [];
-      return parsed.map(normalizeLine).filter(Boolean);
-    } catch {
-      return [];
-    }
+      const parsed = JSON.parse(revision || '[]');
+      if (Array.isArray(parsed)) lines = parsed.map(normalizeLine).filter(Boolean);
+    } catch { /* damaged storage is not a cart */ }
+    return { revision, lines };
   };
-
-  let cart = loadCart();
+  const initialCart = readCartSnapshot();
+  let storedCart = initialCart?.revision;
+  let cartStorageAvailable = initialCart !== null;
+  let cartEpoch = 0;
+  let cart = initialCart?.lines ?? [];
   const cartCount = () => cart.reduce((sum, line) => sum + line.qty, 0);
   const needsQuote = () => cart.some(line => line.kind === 'quote');
   const deliveryRates = rates;
@@ -699,6 +702,8 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       if (checkout) {
         localStorage.removeItem(CART_KEY);
         storedCart = null;
+        cartStorageAvailable = true;
+        cartEpoch++;
       }
       orders = updated;
       historyError = null;
@@ -789,7 +794,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
   window.addEventListener('storage', e => {
     if (e.key === CART_KEY || e.key === null) {
       hideToast();
-      cart = loadCart();
+      refreshCartRevision();
       el.orderForm.elements.consent.checked = false;
       syncCart();
     }
@@ -853,10 +858,12 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       const raw = JSON.stringify(cart);
       localStorage.setItem(CART_KEY, raw);
       storedCart = raw;
+      cartStorageAvailable = true;
     } catch {
-      storedCart = undefined;
+      cartStorageAvailable = false;
       /* приватный режим — корзина живёт до перезагрузки */
     }
+    cartEpoch++;
     return true;
   };
 
@@ -979,6 +986,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
   const renderCart = () => {
     const empty = cart.length === 0;
     el.cartBody.replaceChildren();
+    el.cart.querySelector('[data-cart-storage-note]').hidden = cartStorageAvailable;
     el.cartFoot.hidden = empty;
 
     if (empty) {
@@ -1026,6 +1034,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     const has = cart.length > 0;
     el.checkoutEmpty.hidden = has;
     el.orderForm.hidden = !has;
+    document.querySelector('[data-checkout-storage-note]').hidden = cartStorageAvailable;
     if (!has) {
       el.checkoutStatus.textContent = '';
       return;
@@ -1084,14 +1093,27 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
 
   // Storage events are asynchronous; a click can arrive before the event from
   // another tab. Refresh and reject a stale edit instead of losing that tab's cart.
-  function ensureCartRevision() {
-    if (storedCart === undefined) return true; // in-memory fallback
-    try {
-      if (localStorage.getItem(CART_KEY) === storedCart) return true;
-    } catch { return true; }
-    cart = loadCart();
+  function refreshCartRevision() {
+    const saved = readCartSnapshot();
+    if (!saved) { cartStorageAvailable = false; return true; }
+    // Retain the last durable revision even after a failed write. If storage
+    // returns with another tab's newer cart, never overwrite it from memory.
+    if (storedCart === undefined && saved.revision === null) {
+      storedCart = null;
+      return true;
+    }
+    if (saved.revision === storedCart) return true;
+    cart = saved.lines;
+    storedCart = saved.revision;
+    cartStorageAvailable = true;
+    cartEpoch++;
     el.orderForm.elements.consent.checked = false;
     syncCart();
+    return false;
+  }
+
+  function ensureCartRevision() {
+    if (refreshCartRevision()) return true;
     showToast('Корзина изменилась в другой вкладке. Повторите действие.');
     return false;
   }
@@ -1136,19 +1158,13 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     if (index < 0) return;
     const [line] = cart.splice(index, 1);
     if (!persist()) return;
-    const revision = storedCart;
+    const epoch = cartEpoch;
     syncCart(false);
     showToast(`«${line.title}» удалено`, {
       label: 'Вернуть',
       onClick: () => {
-        // A storage event can be queued behind this click. Compare the actual
-        // saved cart revision as well as the one the current tab has seen.
-        let unchanged = revision === storedCart;
-        if (unchanged && revision !== undefined) {
-          try { unchanged = localStorage.getItem(CART_KEY) === revision; }
-          catch { unchanged = false; }
-        }
-        if (!unchanged || cart.some(item => item.key === key)) {
+        // Validate both our local mutation generation and the durable revision.
+        if (epoch !== cartEpoch || !ensureCartRevision() || cart.some(item => item.key === key)) {
           showToast('Корзина изменилась. Проверьте её перед восстановлением товара.');
           return;
         }
@@ -1447,6 +1463,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     const carrier = selectedMethod() === 'delivery' ? form.elements.carrier.value : 'pickup';
     const payment = selectedPayment();
     const declined = form.elements.outcome.value === 'declined';
+    if (!cartStorageAvailable) { setCheckoutStatus('Корзина не сохранена. Проверьте хранилище и измените корзину, чтобы сохранить её.', true); return; }
     const snapshot = storedCart;
     // Freeze the reviewed choices before waiting for another tab's write lock.
     const enabled = [...form.elements].filter(control => control.matches('input, select, button') && !control.disabled);
@@ -1454,7 +1471,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     form.setAttribute('aria-busy', 'true');
     try {
       await saveOrders(all => {
-        if (!snapshot || snapshot !== storedCart || snapshot !== localStorage.getItem(CART_KEY) || !cart.length)
+        if (!cartStorageAvailable || !snapshot || snapshot !== storedCart || snapshot !== localStorage.getItem(CART_KEY) || !cart.length)
           throw Error('Корзина изменилась или недоступна. Проверьте её перед оформлением.');
         return [purchase(byId,all,cart,carrier,payment,declined), ...all];
       }, true);
