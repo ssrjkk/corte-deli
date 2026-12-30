@@ -1,0 +1,4 @@
+/* Loaded only when scripting is disabled; keep the existing same-origin CSP. */
+[data-menu-btn], [data-open-cart],
+.head-nav a[href^="#/"], .contact-links a[href^="#/"] { display: none !important; }
+.noscript a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px; }
