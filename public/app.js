@@ -848,6 +848,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     ? `${line.weightG} г × ${line.qty} = ${line.weightG * line.qty} г`
     : `${line.label} × ${line.qty}`;
   const persist = () => {
+    if (!ensureCartRevision()) return false;
     try {
       const raw = JSON.stringify(cart);
       localStorage.setItem(CART_KEY, raw);
@@ -856,6 +857,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       storedCart = undefined;
       /* приватный режим — корзина живёт до перезагрузки */
     }
+    return true;
   };
 
   const hideToast = () => {
@@ -1080,7 +1082,21 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     }
   };
 
-  const addToCart = (productId, options = {}) => {
+  // Storage events are asynchronous; a click can arrive before the event from
+  // another tab. Refresh and reject a stale edit instead of losing that tab's cart.
+  function ensureCartRevision() {
+    if (storedCart === undefined) return true; // in-memory fallback
+    try {
+      if (localStorage.getItem(CART_KEY) === storedCart) return true;
+    } catch { return true; }
+    cart = loadCart();
+    el.orderForm.elements.consent.checked = false;
+    syncCart();
+    showToast('Корзина изменилась в другой вкладке. Повторите действие.');
+    return false;
+  }
+
+  const appendCartLine = (productId, options = {}) => {
     const product = byId.get(productId);
     if (!product || !canAdd(productId, options.qty ?? 1)) return false;
     const kind = product.kind;
@@ -1105,16 +1121,21 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
         ...(kind === 'weight' ? { weightG: 50 } : {}),
       });
     }
-    persist();
+    return true;
+  };
+
+  const addToCart = (productId, options = {}) => {
+    if (!ensureCartRevision() || !appendCartLine(productId, options) || !persist()) return false;
     syncCart(true);
     return true;
   };
 
   const removeWithUndo = (key) => {
+    if (!ensureCartRevision()) return;
     const index = cart.findIndex((item) => item.key === key);
     if (index < 0) return;
     const [line] = cart.splice(index, 1);
-    persist();
+    if (!persist()) return;
     const revision = storedCart;
     syncCart(false);
     showToast(`«${line.title}» удалено`, {
@@ -1132,13 +1153,14 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
           return;
         }
         cart.splice(Math.min(index, cart.length), 0, line);
-        persist();
+        if (!persist()) return;
         syncCart(true);
       },
     });
   };
 
   const changeQty = (key, delta) => {
+    if (!ensureCartRevision()) return;
     const line = cart.find((item) => item.key === key);
     if (!line) return;
     const next = line.qty + delta;
@@ -1146,7 +1168,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     else {
       if (delta > 0 && !canAdd(line.id, delta)) return;
       line.qty = next;
-      persist();
+      if (!persist()) return;
       syncCart(false);
     }
   };
@@ -1913,14 +1935,21 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
 
   el.kitAdd.addEventListener('click', () => {
     const kit = data.kits.find((item) => item.id === state.kit);
-    if (!kit || !kit.items.every(item => canAdd(item.id))) return;
-    kit.items.forEach((item) => {
-      addToCart(item.id, {
+    if (!kit || !ensureCartRevision() || !kit.items.every(item => canAdd(item.id))) return;
+    // A kit is one cart edit, not a sequence of individually persisted items.
+    const previous = cart.map(line => ({ ...line }));
+    for (const item of kit.items) {
+      if (!appendCartLine(item.id, {
         label: item.label,
         price: item.price,
         title: item.displayTitle ?? item.title,
-      });
-    });
+      })) {
+        cart = previous;
+        return;
+      }
+    }
+    if (!persist()) return;
+    syncCart(true);
     openCart();
     showToast(`Набор «${kit.label}» в корзине`);
   });
@@ -2077,12 +2106,12 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
 
   const updateLineWeight = (event) => {
     const input = event.target.closest('[data-line-weight]');
-    if (!input) return;
+    if (!input || !ensureCartRevision()) return;
     const key = input.closest('.cart-line').dataset.key;
     const line = cart.find(item => item.key === key);
     if (!line) return;
     line.weightG = validWeight(input.valueAsNumber) ? input.valueAsNumber : null;
-    persist();
+    if (!persist()) return;
     for (const row of document.querySelectorAll('.cart-line--weight')) {
       if (row.dataset.key !== key) continue;
       const field = row.querySelector('[data-line-weight]');
