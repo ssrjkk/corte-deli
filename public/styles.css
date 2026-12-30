@@ -1731,6 +1731,7 @@ main:focus { outline: none; }
   backdrop-filter: blur(4px);
 }
 /* Резерв для iOS < 15.4: там нет <dialog>, showModal/close подставляет app.js. */
+#demo-receipt:not([open]),
 .quick:not([open]),
 .cart:not([open]) { display: none; }
 html.legacy-open::after {
@@ -1743,7 +1744,8 @@ html.legacy-open::after {
   z-index: 55;
   background: rgba(0, 0, 0, .62);
 }
-html.legacy-modal .quick[open] {
+html.legacy-modal .quick[open],
+html.legacy-modal #demo-receipt[open] {
   display: block;
   position: fixed;
   top: 50%;
