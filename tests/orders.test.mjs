@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {purchase, stock, transition, shipping} from '../public/assets/orders.js';
+import {purchase, stock, transition, shipping, parseStoredOrders} from '../public/assets/orders.js';
 
 const {products} = JSON.parse(readFileSync('public/data.js','utf8').split(' = ')[1].trim().slice(0,-1));
 const catalog = new Map(products.map(p=>[p.id,p]));
@@ -49,4 +49,23 @@ test('Stock, quantity, weight and shipping rules',()=>{
   for (const [qty,weightG] of [[0,50],[3,2000],[1,49],[1,2001],[1,50.1]])
     assert.throws(()=>purchase(catalog,[],[{id:weight.id,qty,weightG}],'pickup','card'));
   assert.deepEqual([shipping('cdek',4999),shipping('cdek',5000),shipping('drivee',5000),shipping('yandex',5000)],[290,0,790,490]);
+});
+
+test('Stored orders reject invalid JSON, non-array payloads and damaged rows without discarding history', () => {
+  const valid = purchase(catalog, [], cart, 'pickup', 'card');
+  assert.deepEqual(parseStoredOrders(null), []);
+  assert.deepEqual(parseStoredOrders(JSON.stringify([valid])), [valid]);
+  for (const raw of ['{broken', 'null', '{}', '[null]', '[{"lines":null}]',
+    JSON.stringify([{ ...valid, lines: [null] }]),
+    JSON.stringify([{ ...valid, number: "1" }]),
+    JSON.stringify([{ ...valid, lines: [{ ...valid.lines[0], qty: -1 }] }])]) {
+    assert.throws(() => parseStoredOrders(raw), /История демозаказов повреждена/);
+  }
+});
+
+test('Historical orders keep product IDs removed from a new catalogue', () => {
+  const order = purchase(catalog, [], cart, 'pickup', 'card');
+  order.lines[0].id = 'removed-product';
+  assert.deepEqual(parseStoredOrders(JSON.stringify([order])), [order]);
+  assert.equal(stock(weight, [order]), 5000);
 });

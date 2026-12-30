@@ -1,7 +1,7 @@
 import { buildSearch, catalogHash, catalogState, recommendations, ingredient } from './assets/catalog.js';
 import { validWeight } from './assets/checkout.js';
 
-import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
+import {rates, shipping, purchase, transition, stock, parseStoredOrders} from './assets/orders.js';
 
 (() => {
   'use strict';
@@ -103,7 +103,7 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   // иначе корзина и быстрый просмотр падают с TypeError, а закрытые панели остаются в потоке.
   if (typeof document.createElement('dialog').showModal !== 'function') {
     document.documentElement.classList.add('legacy-modal');
-    for (const dlg of [el.cart, el.quickDialog]) {
+    for (const dlg of [el.cart, el.quickDialog, document.querySelector('#demo-receipt')]) {
       if (!dlg) continue;
       Object.defineProperties(dlg, {
         open: {
@@ -679,9 +679,10 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   const deliveryRates = rates;
   const availability = new Map();
   const orderKey = 'corte_orders_v1';
-  const readOrders = () => JSON.parse(localStorage.getItem(orderKey) || '[]');
+  const readOrders = () => parseStoredOrders(localStorage.getItem(orderKey));
   let orders = [];
-  try { orders = readOrders(); } catch { /* Show storage errors when saving. */ }
+  let historyError = null;
+  try { orders = readOrders(); } catch (err) { historyError = err; }
   function refreshStock() {
     for (const product of byId.values()) {
       const left = stock(product, orders);
@@ -690,9 +691,9 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   }
   refreshStock();
 
-  async function saveOrders(update, checkout = false) {
+  async function saveOrders(update, checkout = false, reset = false) {
     const save = () => {
-      const current = readOrders();
+      const current = reset ? [] : readOrders();
       const updated = update(current);
       localStorage.setItem(orderKey, JSON.stringify(updated));
       if (checkout) {
@@ -700,6 +701,7 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
         storedCart = null;
       }
       orders = updated;
+      historyError = null;
       refreshStock();
     };
     if (navigator.locks) await navigator.locks.request(orderKey, save);
@@ -716,7 +718,8 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     ? 'Браузер не смог сохранить заказ. Проверьте доступ к локальному хранилищу.' : error.message;
   function renderOrders() {
     orderList.replaceChildren();
-    if (!orders.length) orderList.append(make('p', 'lede', 'Заказов пока нет. Соберите корзину и оформите первый демозаказ.'));
+    if (historyError) orderList.append(make('p', 'lede', storageError(historyError)));
+    else if (!orders.length) orderList.append(make('p', 'lede', 'Заказов пока нет. Соберите корзину и оформите первый демозаказ.'));
     for (const order of orders) {
       const card = make('article', 'ticket');
       const delivery = order.carrier !== 'pickup';
@@ -729,10 +732,11 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
         const row = make('div','ticket-row');
         const p = byId.get(line.id);
         const qty = line.grams ? line.qty + ' × ' + line.grams + ' г' : line.qty + ' шт.';
-        const title = make('a',null,displayTitleOf(p));
-        title.href = '#/p/' + p.id;
+        const title = p ? make('a',null,displayTitleOf(p)) : make('span',null,'Товар больше не в каталоге');
+        if (p) title.href = '#/p/' + p.id;
         const info = make('div');
-        info.append(title,make('small',null, qty + ' · На складе ' + stock(p,orders) + (line.grams ? ' г' : ' шт.')));
+        const available = p ? ' · На складе ' + stock(p,orders) + (line.grams ? ' г' : ' шт.') : '';
+        info.append(title,make('small',null, qty + available));
         row.append(info,make('strong',null,priceText(line.sum)));
         card.append(row);
       }
@@ -780,7 +784,7 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   }
   document.querySelector('[data-reset-shop]').onclick = async () => {
     if (!confirm('Очистить историю демозаказов и восстановить все остатки?')) return;
-    try { await saveOrders(() => []); renderOrders(); } catch (err) { showToast(storageError(err)); }
+    try { await saveOrders(() => [], false, true); renderOrders(); } catch (err) { showToast(storageError(err)); }
   };
   window.addEventListener('storage', e => {
     if (e.key === CART_KEY || e.key === null) {
@@ -789,7 +793,8 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
       syncCart();
     }
     if (e.key !== orderKey && e.key !== null) return;
-    orders = readOrders();
+    try { orders = readOrders(); historyError = null; }
+    catch (err) { historyError = err; if (routeName === 'orders') renderOrders(); showToast(storageError(err)); return; }
     refreshStock();
     if (routeName === 'orders') renderOrders();
     if (routeName === 'catalog') showCatalog(catalogState(location.hash, data));
