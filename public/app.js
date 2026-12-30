@@ -1422,21 +1422,26 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     }
     const submit = form.querySelector('.summary-submit');
     if (submit.disabled) return;
-    submit.disabled = true;
     const carrier = selectedMethod() === 'delivery' ? form.elements.carrier.value : 'pickup';
     const payment = selectedPayment();
+    const declined = form.elements.outcome.value === 'declined';
     const snapshot = storedCart;
+    // Freeze the reviewed choices before waiting for another tab's write lock.
+    const enabled = [...form.elements].filter(control => control.matches('input, select, button') && !control.disabled);
+    enabled.forEach(control => { control.disabled = true; });
+    form.setAttribute('aria-busy', 'true');
     try {
       await saveOrders(all => {
         if (!snapshot || snapshot !== storedCart || snapshot !== localStorage.getItem(CART_KEY) || !cart.length)
           throw Error('Корзина изменилась или недоступна. Проверьте её перед оформлением.');
-        return [purchase(byId,all,cart,carrier,payment,form.elements.outcome.value === 'declined'), ...all];
+        return [purchase(byId,all,cart,carrier,payment,declined), ...all];
       }, true);
     } catch (error) {
       setCheckoutStatus(storageError(error), true);
       return;
     } finally {
-      submit.disabled = false;
+      enabled.forEach(control => { control.disabled = false; });
+      form.setAttribute('aria-busy', 'false');
     }
     const order = orders[0];
     document.querySelector('#receipt-title').textContent = '№ ' + order.number + ' · ' + states[order.state];
