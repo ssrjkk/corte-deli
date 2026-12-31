@@ -43,6 +43,26 @@ const row = number => ({ number, date: number, state: 'new', carrier: 'pickup',
     await viewer.locator('[data-number="1002"]').waitFor();
     await reset.click();
     await viewer.waitForFunction(key => localStorage.getItem(key) === '[]', key);
+    // A damaged revision is unknown, not an empty shop or the last valid stock.
+    const inventory = viewer.locator('[data-stock]');
+    await write(newer);
+    await viewer.locator('[data-number="1002"]').waitFor();
+    assert.ok(await inventory.locator('.ticket-row').count() > 0);
+    await write('{broken');
+    await viewer.locator('[data-orders]').getByText(/повреждена/).waitFor();
+    const assertUnknown = async () => {
+      assert.deepEqual({tickets: await viewer.locator('[data-orders] [data-number]').count(), stockRows: await inventory.locator('.ticket-row').count()},
+        {tickets: 0, stockRows: 0}, 'do not show stale tickets or unverified stock counts');
+      assert.match(await inventory.textContent(), /недоступны/i);
+      assert.equal(await read(), '{broken', 'rendering must leave damaged storage intact');
+    };
+    await assertUnknown();
+    await viewer.reload();
+    await viewer.locator('[data-orders]').getByText(/повреждена/).waitFor();
+    await assertUnknown();
+    await write(newer);
+    await viewer.locator('[data-number="1002"]').waitFor();
+    assert.ok(await inventory.locator('.ticket-row').count() > 0, 'valid history restores stock');
     await write('{broken');
     await viewer.locator('[data-orders]').getByText(/повреждена/).waitFor();
     await reset.click();

@@ -758,8 +758,14 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
   function renderOrders() {
     renderedOrderRevision = orderRevision;
     orderList.replaceChildren();
-    if (historyError) orderList.append(make('p', 'lede', storageError(historyError)));
-    else if (!orders.length) orderList.append(make('p', 'lede', 'Заказов пока нет. Соберите корзину и оформите первый демозаказ.'));
+    const inventory = document.querySelector('[data-stock]');
+    inventory.replaceChildren();
+    if (historyError) {
+      orderList.append(make('p', 'lede', storageError(historyError)));
+      inventory.append(make('p', 'lede', 'Остатки недоступны: не удалось прочитать историю заказов.'));
+      return;
+    }
+    if (!orders.length) orderList.append(make('p', 'lede', 'Заказов пока нет. Соберите корзину и оформите первый демозаказ.'));
     for (const order of orders) {
       const card = make('article', 'ticket');
       const delivery = order.carrier !== 'pickup';
@@ -812,8 +818,6 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       card.append(actions);
       orderList.append(card);
     }
-    const inventory = document.querySelector('[data-stock]');
-    inventory.replaceChildren();
     for (const p of byId.values()) {
       const row = make('div','ticket-row');
       const title = make('a',null,displayTitleOf(p));
