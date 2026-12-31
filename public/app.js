@@ -1,7 +1,7 @@
 import { buildSearch, catalogHash, catalogState, recommendations, ingredient } from './assets/catalog.js';
 import { validWeight } from './assets/checkout.js';
 
-import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
+import {rates, shipping, purchase, transition, stock, parseStoredOrders} from './assets/orders.js';
 
 (() => {
   'use strict';
@@ -103,7 +103,7 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   // иначе корзина и быстрый просмотр падают с TypeError, а закрытые панели остаются в потоке.
   if (typeof document.createElement('dialog').showModal !== 'function') {
     document.documentElement.classList.add('legacy-modal');
-    for (const dlg of [el.cart, el.quickDialog]) {
+    for (const dlg of [el.cart, el.quickDialog, document.querySelector('#demo-receipt')]) {
       if (!dlg) continue;
       Object.defineProperties(dlg, {
         open: {
@@ -661,27 +661,36 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     };
   };
 
-  let storedCart;
-  const loadCart = () => {
+  const readCartSnapshot = () => {
+    let revision;
+    try { revision = localStorage.getItem(CART_KEY); }
+    catch { return null; }
+    let lines = [];
     try {
-      storedCart = localStorage.getItem(CART_KEY);
-      const parsed = JSON.parse(storedCart || '[]');
-      if (!Array.isArray(parsed)) return [];
-      return parsed.map(normalizeLine).filter(Boolean);
-    } catch {
-      return [];
-    }
+      const parsed = JSON.parse(revision || '[]');
+      if (Array.isArray(parsed)) lines = parsed.map(normalizeLine).filter(Boolean);
+    } catch { /* damaged storage is not a cart */ }
+    return { revision, lines };
   };
-
-  let cart = loadCart();
+  const initialCart = readCartSnapshot();
+  let storedCart = initialCart?.revision;
+  let cartStorageAvailable = initialCart !== null;
+  let cartEpoch = 0;
+  let cart = initialCart?.lines ?? [];
   const cartCount = () => cart.reduce((sum, line) => sum + line.qty, 0);
   const needsQuote = () => cart.some(line => line.kind === 'quote');
   const deliveryRates = rates;
   const availability = new Map();
   const orderKey = 'corte_orders_v1';
-  const readOrders = () => JSON.parse(localStorage.getItem(orderKey) || '[]');
+  let orderRevision, renderedOrderRevision;
+  const readOrders = () => {
+    orderRevision = undefined;
+    orderRevision = localStorage.getItem(orderKey);
+    return parseStoredOrders(orderRevision);
+  };
   let orders = [];
-  try { orders = readOrders(); } catch { /* Show storage errors when saving. */ }
+  let historyError = null;
+  try { orders = readOrders(); } catch (err) { historyError = err; }
   function refreshStock() {
     for (const product of byId.values()) {
       const left = stock(product, orders);
@@ -690,16 +699,48 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   }
   refreshStock();
 
-  async function saveOrders(update, checkout = false) {
+  async function saveOrders(update, checkout = false, reset = null) {
     const save = () => {
-      const current = readOrders();
-      const updated = update(current);
-      localStorage.setItem(orderKey, JSON.stringify(updated));
-      if (checkout) {
-        localStorage.removeItem(CART_KEY);
-        storedCart = null;
+      const previousRaw = localStorage.getItem(orderKey);
+      if (reset && previousRaw !== reset.revision) {
+        throw Error('История изменилась. Проверьте список заказов и подтвердите сброс заново.');
       }
+      const current = reset ? [] : parseStoredOrders(previousRaw);
+      const updated = update(current);
+      const updatedRaw = JSON.stringify(updated);
+      localStorage.setItem(orderKey, updatedRaw);
+      if (checkout) {
+        try {
+          localStorage.removeItem(CART_KEY);
+        } catch (cleanupError) {
+          // The order was written before cart cleanup. Compensate while holding
+          // the order lock, but never overwrite a different order revision.
+          try {
+            if (localStorage.getItem(orderKey) !== updatedRaw) throw Error('order revision changed');
+            if (previousRaw === null) localStorage.removeItem(orderKey);
+            else localStorage.setItem(orderKey, previousRaw);
+            orderRevision = previousRaw;
+            orders = current;
+            historyError = null;
+            refreshStock();
+          } catch (rollbackError) {
+            // The saved outcome may be uncertain. Avoid a blind retry and
+            // direct the customer to check local order history first.
+            cartStorageAvailable = false;
+            try { orders = readOrders(); historyError = null; }
+            catch (readError) { orders = updated; historyError = readError; }
+            refreshStock();
+            throw Error('Не удалось завершить сохранение. Проверьте историю демо-заказов перед повтором.');
+          }
+          throw cleanupError;
+        }
+        storedCart = null;
+        cartStorageAvailable = true;
+        cartEpoch++;
+      }
+      orderRevision = updatedRaw;
       orders = updated;
+      historyError = null;
       refreshStock();
     };
     if (navigator.locks) await navigator.locks.request(orderKey, save);
@@ -715,7 +756,15 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   const storageError = error => error instanceof DOMException || error instanceof SyntaxError
     ? 'Браузер не смог сохранить заказ. Проверьте доступ к локальному хранилищу.' : error.message;
   function renderOrders() {
+    renderedOrderRevision = orderRevision;
     orderList.replaceChildren();
+    const inventory = document.querySelector('[data-stock]');
+    inventory.replaceChildren();
+    if (historyError) {
+      orderList.append(make('p', 'lede', storageError(historyError)));
+      inventory.append(make('p', 'lede', 'Остатки недоступны: не удалось прочитать историю заказов.'));
+      return;
+    }
     if (!orders.length) orderList.append(make('p', 'lede', 'Заказов пока нет. Соберите корзину и оформите первый демозаказ.'));
     for (const order of orders) {
       const card = make('article', 'ticket');
@@ -729,10 +778,11 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
         const row = make('div','ticket-row');
         const p = byId.get(line.id);
         const qty = line.grams ? line.qty + ' × ' + line.grams + ' г' : line.qty + ' шт.';
-        const title = make('a',null,displayTitleOf(p));
-        title.href = '#/p/' + p.id;
+        const title = p ? make('a',null,displayTitleOf(p)) : make('span',null,'Товар больше не в каталоге');
+        if (p) title.href = '#/p/' + p.id;
         const info = make('div');
-        info.append(title,make('small',null, qty + ' · На складе ' + stock(p,orders) + (line.grams ? ' г' : ' шт.')));
+        const available = p ? ' · На складе ' + stock(p,orders) + (line.grams ? ' г' : ' шт.') : '';
+        info.append(title,make('small',null, qty + available));
         row.append(info,make('strong',null,priceText(line.sum)));
         card.append(row);
       }
@@ -768,8 +818,6 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
       card.append(actions);
       orderList.append(card);
     }
-    const inventory = document.querySelector('[data-stock]');
-    inventory.replaceChildren();
     for (const p of byId.values()) {
       const row = make('div','ticket-row');
       const title = make('a',null,displayTitleOf(p));
@@ -779,20 +827,25 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     }
   }
   document.querySelector('[data-reset-shop]').onclick = async () => {
+    // A queued reset may clear only the history this tab offered to erase.
+    const reset = {revision: renderedOrderRevision};
     if (!confirm('Очистить историю демозаказов и восстановить все остатки?')) return;
-    try { await saveOrders(() => []); renderOrders(); } catch (err) { showToast(storageError(err)); }
+    try { await saveOrders(() => [], false, reset); renderOrders(); } catch (err) { showToast(storageError(err)); }
   };
   window.addEventListener('storage', e => {
     if (e.key === CART_KEY || e.key === null) {
-      cart = loadCart();
+      hideToast();
+      refreshCartRevision();
       el.orderForm.elements.consent.checked = false;
       syncCart();
     }
     if (e.key !== orderKey && e.key !== null) return;
-    orders = readOrders();
+    try { orders = readOrders(); historyError = null; }
+    catch (err) { historyError = err; if (routeName === 'orders') renderOrders(); showToast(storageError(err)); return; }
     refreshStock();
     if (routeName === 'orders') renderOrders();
-    if (routeName === 'catalog') showCatalog(catalogState(location.hash, data));
+    // Stock changes rerender the current results without resetting a pending search input.
+    if (routeName === 'catalog') renderCatalog();
   });
 
   const canAdd = (id, extra = 1) => {
@@ -842,18 +895,23 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     ? `${line.weightG} г × ${line.qty} = ${line.weightG * line.qty} г`
     : `${line.label} × ${line.qty}`;
   const persist = () => {
+    if (!ensureCartRevision()) return false;
     try {
       const raw = JSON.stringify(cart);
       localStorage.setItem(CART_KEY, raw);
       storedCart = raw;
+      cartStorageAvailable = true;
     } catch {
-      storedCart = undefined;
+      cartStorageAvailable = false;
       /* приватный режим — корзина живёт до перезагрузки */
     }
+    cartEpoch++;
+    return true;
   };
 
   const hideToast = () => {
     el.toast.classList.remove('is-shown');
+    el.toast.querySelector('.toast-action')?.remove();
   };
 
   const showToast = (text, action = null) => {
@@ -967,9 +1025,34 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     return row;
   };
 
+  // The cart and checkout deliberately rebuild line DOM after state changes.
+  // Keep the keyboard position only when the focused control belonged to that
+  // list; a background refresh must not steal another control's focus.
+  const preserveLineFocus = (container, emptyTarget) => {
+    const focused = document.activeElement;
+    const row = focused?.closest('.cart-line');
+    const attribute = ['data-inc', 'data-dec', 'data-remove', 'data-line-weight']
+      .find(name => focused?.hasAttribute(name));
+    if (!row || !container.contains(row) || !attribute) return () => {};
+    const index = [...container.querySelectorAll('.cart-line')].indexOf(row);
+    const key = row.dataset.key;
+    return () => {
+      const rows = [...container.querySelectorAll('.cart-line')];
+      const same = rows.find(item => item.dataset.key === key);
+      const adjacent = rows[Math.min(index, rows.length - 1)];
+      // After deletion, prefer a non-destructive increment on the neighbour.
+      const target = same?.querySelector(`[${attribute}]:not(:disabled)`) ||
+        (same || adjacent)?.querySelector('[data-inc]:not(:disabled)') ||
+        (same || adjacent)?.querySelector('[data-dec]:not(:disabled)');
+      (target || emptyTarget())?.focus({ preventScroll: true });
+    };
+  };
+
   const renderCart = () => {
+    const refocus = preserveLineFocus(el.cartBody, () => el.cartBody.querySelector('a[href="#/catalog"]') || el.closeCart);
     const empty = cart.length === 0;
     el.cartBody.replaceChildren();
+    el.cart.querySelector('[data-cart-storage-note]').hidden = cartStorageAvailable;
     el.cartFoot.hidden = empty;
 
     if (empty) {
@@ -987,10 +1070,12 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
       actions.append(toCatalog, toScenarios);
       box.append(mark, text, actions);
       el.cartBody.append(box);
+      refocus();
       return;
     }
 
     cart.forEach((line) => el.cartBody.append(makeLine(line)));
+    refocus();
     el.total.textContent = totalText();
     el.cart.querySelector('[data-cart-total-label]').textContent = totalLabel();
     el.cartNote.hidden = !cartHasWeight() && !needsQuote();
@@ -1014,14 +1099,17 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
   };
 
   const renderCheckout = () => {
+    const refocus = preserveLineFocus(el.checkoutLines, () => el.checkoutEmpty.querySelector('a[href="#/catalog"]'));
     const has = cart.length > 0;
     el.checkoutEmpty.hidden = has;
     el.orderForm.hidden = !has;
+    document.querySelector('[data-checkout-storage-note]').hidden = cartStorageAvailable;
+    renderCheckoutLines();
+    refocus();
     if (!has) {
       el.checkoutStatus.textContent = '';
       return;
     }
-    renderCheckoutLines();
     updateCheckoutTotals();
     syncMethod();
     syncPayment();
@@ -1073,7 +1161,34 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     }
   };
 
-  const addToCart = (productId, options = {}) => {
+  // Storage events are asynchronous; a click can arrive before the event from
+  // another tab. Refresh and reject a stale edit instead of losing that tab's cart.
+  function refreshCartRevision() {
+    const saved = readCartSnapshot();
+    if (!saved) { cartStorageAvailable = false; return true; }
+    // Retain the last durable revision even after a failed write. If storage
+    // returns with another tab's newer cart, never overwrite it from memory.
+    if (storedCart === undefined && saved.revision === null) {
+      storedCart = null;
+      return true;
+    }
+    if (saved.revision === storedCart) return true;
+    cart = saved.lines;
+    storedCart = saved.revision;
+    cartStorageAvailable = true;
+    cartEpoch++;
+    el.orderForm.elements.consent.checked = false;
+    syncCart();
+    return false;
+  }
+
+  function ensureCartRevision() {
+    if (refreshCartRevision()) return true;
+    showToast('Корзина изменилась в другой вкладке. Повторите действие.');
+    return false;
+  }
+
+  const appendCartLine = (productId, options = {}) => {
     const product = byId.get(productId);
     if (!product || !canAdd(productId, options.qty ?? 1)) return false;
     const kind = product.kind;
@@ -1098,28 +1213,40 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
         ...(kind === 'weight' ? { weightG: 50 } : {}),
       });
     }
-    persist();
+    return true;
+  };
+
+  const addToCart = (productId, options = {}) => {
+    if (!ensureCartRevision() || !appendCartLine(productId, options) || !persist()) return false;
     syncCart(true);
     return true;
   };
 
   const removeWithUndo = (key) => {
+    if (!ensureCartRevision()) return;
     const index = cart.findIndex((item) => item.key === key);
     if (index < 0) return;
     const [line] = cart.splice(index, 1);
-    persist();
+    if (!persist()) return;
+    const epoch = cartEpoch;
     syncCart(false);
     showToast(`«${line.title}» удалено`, {
       label: 'Вернуть',
       onClick: () => {
+        // Validate both our local mutation generation and the durable revision.
+        if (epoch !== cartEpoch || !ensureCartRevision() || cart.some(item => item.key === key)) {
+          showToast('Корзина изменилась. Проверьте её перед восстановлением товара.');
+          return;
+        }
         cart.splice(Math.min(index, cart.length), 0, line);
-        persist();
+        if (!persist()) return;
         syncCart(true);
       },
     });
   };
 
   const changeQty = (key, delta) => {
+    if (!ensureCartRevision()) return;
     const line = cart.find((item) => item.key === key);
     if (!line) return;
     const next = line.qty + delta;
@@ -1127,7 +1254,7 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     else {
       if (delta > 0 && !canAdd(line.id, delta)) return;
       line.qty = next;
-      persist();
+      if (!persist()) return;
       syncCart(false);
     }
   };
@@ -1403,21 +1530,27 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     }
     const submit = form.querySelector('.summary-submit');
     if (submit.disabled) return;
-    submit.disabled = true;
     const carrier = selectedMethod() === 'delivery' ? form.elements.carrier.value : 'pickup';
     const payment = selectedPayment();
+    const declined = form.elements.outcome.value === 'declined';
+    if (!cartStorageAvailable) { setCheckoutStatus('Корзина не сохранена. Проверьте хранилище и измените корзину, чтобы сохранить её.', true); return; }
     const snapshot = storedCart;
+    // Freeze the reviewed choices before waiting for another tab's write lock.
+    const enabled = [...form.elements].filter(control => control.matches('input, select, button') && !control.disabled);
+    enabled.forEach(control => { control.disabled = true; });
+    form.setAttribute('aria-busy', 'true');
     try {
       await saveOrders(all => {
-        if (!snapshot || snapshot !== storedCart || snapshot !== localStorage.getItem(CART_KEY) || !cart.length)
+        if (!cartStorageAvailable || !snapshot || snapshot !== storedCart || snapshot !== localStorage.getItem(CART_KEY) || !cart.length)
           throw Error('Корзина изменилась или недоступна. Проверьте её перед оформлением.');
-        return [purchase(byId,all,cart,carrier,payment,form.elements.outcome.value === 'declined'), ...all];
+        return [purchase(byId,all,cart,carrier,payment,declined), ...all];
       }, true);
     } catch (error) {
       setCheckoutStatus(storageError(error), true);
       return;
     } finally {
-      submit.disabled = false;
+      enabled.forEach(control => { control.disabled = false; });
+      form.setAttribute('aria-busy', 'false');
     }
     const order = orders[0];
     document.querySelector('#receipt-title').textContent = '№ ' + order.number + ' · ' + states[order.state];
@@ -1880,23 +2013,37 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
     const more = event.target.closest('[data-group-more]');
     if (!more) return;
     const cat = more.dataset.groupMore;
-    groupLimits.set(cat, (groupLimits.get(cat) ?? GROUP_PAGE) + GROUP_STEP);
+    const previousLimit = groupLimits.get(cat) ?? GROUP_PAGE;
+    groupLimits.set(cat, previousLimit + GROUP_STEP);
     const category = data.categories.find((item) => item.cat === cat);
     if (!category) return;
     const products = data.products.filter((product) => product.cat === cat);
-    more.closest('.group')?.replaceWith(makeGroup(category, products));
+    const previousGroup = more.closest('.group');
+    if (!previousGroup) return;
+    const wasFocused = document.activeElement === more;
+    const group = makeGroup(category, products);
+    previousGroup.replaceWith(group);
+    // Enter the newly disclosed products when the focused button is replaced.
+    if (wasFocused) group.querySelectorAll('.card-media')[previousLimit]?.focus();
   });
 
   el.kitAdd.addEventListener('click', () => {
     const kit = data.kits.find((item) => item.id === state.kit);
-    if (!kit || !kit.items.every(item => canAdd(item.id))) return;
-    kit.items.forEach((item) => {
-      addToCart(item.id, {
+    if (!kit || !ensureCartRevision() || !kit.items.every(item => canAdd(item.id))) return;
+    // A kit is one cart edit, not a sequence of individually persisted items.
+    const previous = cart.map(line => ({ ...line }));
+    for (const item of kit.items) {
+      if (!appendCartLine(item.id, {
         label: item.label,
         price: item.price,
         title: item.displayTitle ?? item.title,
-      });
-    });
+      })) {
+        cart = previous;
+        return;
+      }
+    }
+    if (!persist()) return;
+    syncCart(true);
     openCart();
     showToast(`Набор «${kit.label}» в корзине`);
   });
@@ -2053,12 +2200,12 @@ import {rates, shipping, purchase, transition, stock} from './assets/orders.js';
 
   const updateLineWeight = (event) => {
     const input = event.target.closest('[data-line-weight]');
-    if (!input) return;
+    if (!input || !ensureCartRevision()) return;
     const key = input.closest('.cart-line').dataset.key;
     const line = cart.find(item => item.key === key);
     if (!line) return;
     line.weightG = validWeight(input.valueAsNumber) ? input.valueAsNumber : null;
-    persist();
+    if (!persist()) return;
     for (const row of document.querySelectorAll('.cart-line--weight')) {
       if (row.dataset.key !== key) continue;
       const field = row.querySelector('[data-line-weight]');

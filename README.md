@@ -37,3 +37,5 @@ HTML, CSS и JavaScript без сборки. Для локального про�
 Для проверки интерфейса установите `playwright-core` и браузеры Chrome и WebKit. На запущенном локальном сайте выполните `node tests/storefront.cjs` и `node tests/tabs.cjs`. Первый сценарий проверяет отказ и повтор оплаты, возврат товара на склад и самовывоз. Второй отправляет одну корзину из двух вкладок одновременно. Каждый запуск использует чистые браузерные профили.
 
 Шрифт [Geologica](public/assets/fonts/OFL.txt). Фотографии продукции и товарные знаки сторонних брендов принадлежат их правообладателям. Проект не представляет эти бренды.
+
+**Local storage limits:** cart changes are guarded against stale browser tabs, not guaranteed atomic across simultaneous processes. If browser storage is unavailable, the cart is held in memory and may disappear after reload; demo checkout requires a persisted cart. If storage recovers with a newer cart, review it and retry the edit.

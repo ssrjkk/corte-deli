@@ -46,3 +46,12 @@ test('CORTE product shots have matching thumbnails', () => {
     assert.equal(p.thumb, p.image.replace('img/', 'img/thumbs/'));
   }
 });
+
+
+test('Legacy receipt is hidden when closed and styled above the overlay when opened', () => {
+  const css = readFileSync('public/styles.css','utf8');
+  const app = readFileSync('public/app.js','utf8');
+  assert.match(css, /#demo-receipt:not\(\[open\]\),[\s\S]*?display: none/);
+  assert.match(css, /html\.legacy-modal #demo-receipt\[open\] \{[^}]*z-index: 60/);
+  assert.match(app, /for \(const dlg of \[el.cart, el.quickDialog, document.querySelector\('#demo-receipt'\)\]\)/);
+});

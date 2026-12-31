@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="data.js" defer></script>
   <script type="module" src="app.js"></script>
+  <noscript><link rel="stylesheet" href="./noscript.css"></noscript>
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
@@ -71,6 +72,9 @@
     <a href="#/orders">Заказы</a>
   </nav>
 
+  <noscript>
+    <p class="noscript">Для каталога и корзины нужен JavaScript. <a href="#scenarios">Наборы</a> · <a href="#delivery">Доставка</a></p>
+  </noscript>
   <main id="main" tabindex="-1">
     <section class="view" data-view="home">
       <section class="hero" aria-labelledby="hero-title">
@@ -212,6 +216,7 @@
         <p class="lede" data-checkout-intro>Деморежим. Контакты и реквизиты не нужны. После оформления можно собрать или отменить заказ.</p>
       </div>
 
+      <p class="cart-note" role="status" data-checkout-storage-note hidden>Хранилище недоступно: корзина только в памяти до перезагрузки. Демо-заказ требует сохранённой корзины.</p>
       <div class="checkout-empty" data-checkout-empty hidden>
         <p>В корзине пусто.</p>
         <div class="checkout-empty-actions">
@@ -382,6 +387,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
     </div>
+    <p class="cart-note" role="status" data-cart-storage-note hidden>Хранилище недоступно: корзина только в памяти до перезагрузки. Демо-заказ требует сохранённой корзины.</p>
     <div class="cart-body" data-cart-body></div>
     <div class="cart-foot" data-cart-foot>
       <p class="cart-note" data-cart-note hidden>Стоимость рассчитывается по весу каждой порции.</p>
@@ -392,9 +398,7 @@
 
   <div class="toast" data-toast role="status" aria-live="polite"></div>
 
-  <noscript>
-    <p class="noscript">Для каталога и корзины нужен JavaScript.</p>
-  </noscript>
+
   <dialog id="demo-receipt" aria-labelledby="receipt-title">
     <p class="kicker">CORTE · Демо</p>
     <h2 id="receipt-title">Заказ собран</h2>

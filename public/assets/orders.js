@@ -11,6 +11,29 @@ export function shipping(carrier, subtotal) {
   return rate.freeEligible && subtotal >= rates.freeFrom ? 0 : rate.cost;
 }
 
+// Local storage can outlive the catalogue and may contain invalid JSON or a
+// partially restored state. Fail closed rather than saving over damaged history.
+export function parseStoredOrders(raw) {
+  if (raw == null) return [];
+  const invalid = () => new Error('История демозаказов повреждена. Сбросьте её в разделе заказов, чтобы начать заново.');
+  let orders;
+  try { orders = JSON.parse(raw); }
+  catch { throw invalid(); }
+  const count = x => Number.isSafeInteger(x) && x >= 0;
+  const lineValid = x => x && typeof x.id === 'string' && x.id.length > 0 &&
+    Number.isInteger(x.qty) && x.qty >= 1 && x.qty <= 20 &&
+    (x.grams === null || validWeight(x.grams)) && count(x.sum) && x.sum > 0;
+  if (!Array.isArray(orders) || !orders.every(o => o &&
+      count(o.number) && count(o.date) && o.date <= 8.64e15 &&
+      ['declined','new','packing','ready','done','cancelled'].includes(o.state) &&
+      ['pickup','cdek','yandex','drivee'].includes(o.carrier) &&
+      ['card','sbp','pay_on_pickup'].includes(o.payment) &&
+      typeof o.paid === 'boolean' && (o.refunded === undefined || typeof o.refunded === 'boolean') &&
+      count(o.delivery) && count(o.total) && Array.isArray(o.lines) && o.lines.length > 0 &&
+      o.lines.every(lineValid))) throw invalid();
+  return orders;
+}
+
 export const stock = (product, orders) => {
   const weighted = product.kind === 'weight';
   let left = weighted ? 5000 : 20;
