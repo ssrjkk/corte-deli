@@ -682,7 +682,12 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
   const deliveryRates = rates;
   const availability = new Map();
   const orderKey = 'corte_orders_v1';
-  const readOrders = () => parseStoredOrders(localStorage.getItem(orderKey));
+  let orderRevision, renderedOrderRevision;
+  const readOrders = () => {
+    orderRevision = undefined;
+    orderRevision = localStorage.getItem(orderKey);
+    return parseStoredOrders(orderRevision);
+  };
   let orders = [];
   let historyError = null;
   try { orders = readOrders(); } catch (err) { historyError = err; }
@@ -694,10 +699,13 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
   }
   refreshStock();
 
-  async function saveOrders(update, checkout = false, reset = false) {
+  async function saveOrders(update, checkout = false, reset = null) {
     const save = () => {
-      const previousRaw = checkout ? localStorage.getItem(orderKey) : null;
-      const current = reset ? [] : checkout ? parseStoredOrders(previousRaw) : readOrders();
+      const previousRaw = localStorage.getItem(orderKey);
+      if (reset && previousRaw !== reset.revision) {
+        throw Error('История изменилась. Проверьте список заказов и подтвердите сброс заново.');
+      }
+      const current = reset ? [] : parseStoredOrders(previousRaw);
       const updated = update(current);
       const updatedRaw = JSON.stringify(updated);
       localStorage.setItem(orderKey, updatedRaw);
@@ -711,6 +719,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
             if (localStorage.getItem(orderKey) !== updatedRaw) throw Error('order revision changed');
             if (previousRaw === null) localStorage.removeItem(orderKey);
             else localStorage.setItem(orderKey, previousRaw);
+            orderRevision = previousRaw;
             orders = current;
             historyError = null;
             refreshStock();
@@ -729,6 +738,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
         cartStorageAvailable = true;
         cartEpoch++;
       }
+      orderRevision = updatedRaw;
       orders = updated;
       historyError = null;
       refreshStock();
@@ -746,6 +756,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
   const storageError = error => error instanceof DOMException || error instanceof SyntaxError
     ? 'Браузер не смог сохранить заказ. Проверьте доступ к локальному хранилищу.' : error.message;
   function renderOrders() {
+    renderedOrderRevision = orderRevision;
     orderList.replaceChildren();
     if (historyError) orderList.append(make('p', 'lede', storageError(historyError)));
     else if (!orders.length) orderList.append(make('p', 'lede', 'Заказов пока нет. Соберите корзину и оформите первый демозаказ.'));
@@ -812,8 +823,10 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     }
   }
   document.querySelector('[data-reset-shop]').onclick = async () => {
+    // A queued reset may clear only the history this tab offered to erase.
+    const reset = {revision: renderedOrderRevision};
     if (!confirm('Очистить историю демозаказов и восстановить все остатки?')) return;
-    try { await saveOrders(() => [], false, true); renderOrders(); } catch (err) { showToast(storageError(err)); }
+    try { await saveOrders(() => [], false, reset); renderOrders(); } catch (err) { showToast(storageError(err)); }
   };
   window.addEventListener('storage', e => {
     if (e.key === CART_KEY || e.key === null) {
