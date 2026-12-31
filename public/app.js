@@ -1020,7 +1020,31 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     return row;
   };
 
+  // The cart and checkout deliberately rebuild line DOM after state changes.
+  // Keep the keyboard position only when the focused control belonged to that
+  // list; a background refresh must not steal another control's focus.
+  const preserveLineFocus = (container, emptyTarget) => {
+    const focused = document.activeElement;
+    const row = focused?.closest('.cart-line');
+    const attribute = ['data-inc', 'data-dec', 'data-remove', 'data-line-weight']
+      .find(name => focused?.hasAttribute(name));
+    if (!row || !container.contains(row) || !attribute) return () => {};
+    const index = [...container.querySelectorAll('.cart-line')].indexOf(row);
+    const key = row.dataset.key;
+    return () => {
+      const rows = [...container.querySelectorAll('.cart-line')];
+      const same = rows.find(item => item.dataset.key === key);
+      const adjacent = rows[Math.min(index, rows.length - 1)];
+      // After deletion, prefer a non-destructive increment on the neighbour.
+      const target = same?.querySelector(`[${attribute}]:not(:disabled)`) ||
+        (same || adjacent)?.querySelector('[data-inc]:not(:disabled)') ||
+        (same || adjacent)?.querySelector('[data-dec]:not(:disabled)');
+      (target || emptyTarget())?.focus({ preventScroll: true });
+    };
+  };
+
   const renderCart = () => {
+    const refocus = preserveLineFocus(el.cartBody, () => el.cartBody.querySelector('a[href="#/catalog"]') || el.closeCart);
     const empty = cart.length === 0;
     el.cartBody.replaceChildren();
     el.cart.querySelector('[data-cart-storage-note]').hidden = cartStorageAvailable;
@@ -1041,10 +1065,12 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       actions.append(toCatalog, toScenarios);
       box.append(mark, text, actions);
       el.cartBody.append(box);
+      refocus();
       return;
     }
 
     cart.forEach((line) => el.cartBody.append(makeLine(line)));
+    refocus();
     el.total.textContent = totalText();
     el.cart.querySelector('[data-cart-total-label]').textContent = totalLabel();
     el.cartNote.hidden = !cartHasWeight() && !needsQuote();
@@ -1068,15 +1094,17 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
   };
 
   const renderCheckout = () => {
+    const refocus = preserveLineFocus(el.checkoutLines, () => el.checkoutEmpty.querySelector('a[href="#/catalog"]'));
     const has = cart.length > 0;
     el.checkoutEmpty.hidden = has;
     el.orderForm.hidden = !has;
     document.querySelector('[data-checkout-storage-note]').hidden = cartStorageAvailable;
+    renderCheckoutLines();
+    refocus();
     if (!has) {
       el.checkoutStatus.textContent = '';
       return;
     }
-    renderCheckoutLines();
     updateCheckoutTotals();
     syncMethod();
     syncPayment();
