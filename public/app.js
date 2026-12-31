@@ -2012,11 +2012,18 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     const more = event.target.closest('[data-group-more]');
     if (!more) return;
     const cat = more.dataset.groupMore;
-    groupLimits.set(cat, (groupLimits.get(cat) ?? GROUP_PAGE) + GROUP_STEP);
+    const previousLimit = groupLimits.get(cat) ?? GROUP_PAGE;
+    groupLimits.set(cat, previousLimit + GROUP_STEP);
     const category = data.categories.find((item) => item.cat === cat);
     if (!category) return;
     const products = data.products.filter((product) => product.cat === cat);
-    more.closest('.group')?.replaceWith(makeGroup(category, products));
+    const previousGroup = more.closest('.group');
+    if (!previousGroup) return;
+    const wasFocused = document.activeElement === more;
+    const group = makeGroup(category, products);
+    previousGroup.replaceWith(group);
+    // Enter the newly disclosed products when the focused button is replaced.
+    if (wasFocused) group.querySelectorAll('.card-media')[previousLimit]?.focus();
   });
 
   el.kitAdd.addEventListener('click', () => {
