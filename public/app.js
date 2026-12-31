@@ -844,7 +844,8 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     catch (err) { historyError = err; if (routeName === 'orders') renderOrders(); showToast(storageError(err)); return; }
     refreshStock();
     if (routeName === 'orders') renderOrders();
-    if (routeName === 'catalog') showCatalog(catalogState(location.hash, data));
+    // Stock changes rerender the current results without resetting a pending search input.
+    if (routeName === 'catalog') renderCatalog();
   });
 
   const canAdd = (id, extra = 1) => {
