@@ -370,6 +370,16 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     }
   };
 
+  const syncCatalogButtonStock = (button) => {
+    const soldOut = availability.get(button.dataset.add) === 0;
+    if (soldOut && document.activeElement === button) {
+      // A disabled control cannot retain focus; stay with the same product.
+      button.closest('.card')?.querySelector('.card-media')?.focus({ preventScroll: true });
+    }
+    button.disabled = soldOut;
+    button.textContent = soldOut ? 'Нет в наличии' : 'В корзину';
+  };
+
   const makeCard = (product) => {
     const card = make('article', 'card');
     card.dataset.reveal = '';
@@ -423,13 +433,10 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     } else {
       if (isWeight(product)) price.classList.add('is-weight');
       price.textContent = isWeight(product) ? perKgText(product.perKg) : priceText(product.price);
-      const add = make('button', 'add', 'В корзину');
+      const add = make('button', 'add');
       add.type = 'button';
       add.dataset.add = product.id;
-      if (availability.get(product.id) === 0) {
-        add.disabled = true;
-        add.textContent = 'Нет в наличии';
-      }
+      syncCatalogButtonStock(add);
       add.setAttribute('aria-label', `Добавить «${title}», ${product.label}`);
       buy.append(price, add);
     }
@@ -844,8 +851,8 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     catch (err) { historyError = err; if (routeName === 'orders') renderOrders(); showToast(storageError(err)); return; }
     refreshStock();
     if (routeName === 'orders') renderOrders();
-    // Stock changes rerender the current results without resetting a pending search input.
-    if (routeName === 'catalog') renderCatalog();
+    // Inventory only affects the add controls. Preserve the active link/dialog opener.
+    if (routeName === 'catalog') el.groups.querySelectorAll('button[data-add]').forEach(syncCatalogButtonStock);
   });
 
   const canAdd = (id, extra = 1) => {
@@ -1268,12 +1275,15 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     return `В корзину · ${priceText(product.price * qty)}`;
   };
 
-  const syncProductQty = () => {
+  const syncProductQty = ({ keepAddFeedback = false } = {}) => {
     const output = el.product.querySelector('[data-product-qty]');
-    if (output) output.textContent = String(productQty);
+    if (output) {
+      output.textContent = String(productQty);
+      output.setAttribute('aria-label', `Количество: ${productQty}`);
+    }
     const add = el.product.querySelector('[data-product-add]');
     const product = byId.get(renderedProductId);
-    if (add && product) add.textContent = productAddLabel(product, productQty);
+    if (add && product && !keepAddFeedback) add.textContent = productAddLabel(product, productQty);
   };
 
   const renderProduct = (id) => {
@@ -2127,7 +2137,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       add.textContent = '✓';
       window.setTimeout(() => {
         add.classList.remove('is-added');
-        add.textContent = 'В корзину';
+        syncCatalogButtonStock(add);
       }, 1100);
       return;
     }
@@ -2142,8 +2152,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       productAdd.classList.add('is-added');
       productAdd.textContent = 'Добавлено';
       productQty = 1;
-      const qtyOutput = el.product.querySelector('[data-product-qty]');
-      if (qtyOutput) qtyOutput.textContent = '1';
+      syncProductQty({ keepAddFeedback: true });
       window.setTimeout(() => {
         productAdd.classList.remove('is-added');
         syncProductQty();
@@ -2156,8 +2165,6 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       if (step.hasAttribute('data-product-inc')) productQty = Math.min(20, productQty + 1);
       else productQty = Math.max(1, productQty - 1);
       syncProductQty();
-      const output = el.product.querySelector('[data-product-qty]');
-      if (output) output.setAttribute('aria-label', `Количество: ${productQty}`);
       return;
     }
 
