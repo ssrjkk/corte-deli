@@ -62,6 +62,22 @@ try {
   assert.equal(new URLSearchParams(new URL(viewer.url()).hash.split('?')[1]).get('cat'), 'olives');
   assert.equal(new URLSearchParams(new URL(viewer.url()).hash.split('?')[1]).get('q'), null);
   assert.equal(await resultLinks.count(), 6);
+  // Background inventory events must not remove a keyboard user's focused item.
+  const link = viewer.locator('#group-olives .card .card-media').first();
+  const quick = viewer.locator('#group-olives .card button.quick-open').first();
+  await link.focus();
+  await peer.evaluate(([key, history]) => localStorage.setItem(key, JSON.stringify(history)), [key, synthetic]);
+  await viewer.waitForFunction(id => document.querySelector('[data-add="' + id + '"]')?.disabled, product.id);
+  assert.ok(await link.evaluate(el => document.activeElement === el), 'stock sync must preserve catalogue link focus');
+  // The dialog opener must still exist when an inventory event occurs while it is open.
+  await quick.focus();
+  await viewer.keyboard.press('Enter');
+  await viewer.locator('dialog[open] [data-quick-link]').waitFor();
+  await peer.evaluate(key => localStorage.removeItem(key), key);
+  await viewer.waitForFunction(id => !document.querySelector('[data-add="' + id + '"]')?.disabled, product.id);
+  await viewer.keyboard.press('Escape');
+  await viewer.waitForFunction(() => !document.querySelector('dialog[open]'));
+  assert.ok(await quick.evaluate(el => document.activeElement === el), 'Escape must restore focus to the original product control');
   console.log('Pending search, current stock, restored inventory and explicit query clear passed');
 } finally {
   await browser.close();

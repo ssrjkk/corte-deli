@@ -370,6 +370,16 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     }
   };
 
+  const syncCatalogButtonStock = (button) => {
+    const soldOut = availability.get(button.dataset.add) === 0;
+    if (soldOut && document.activeElement === button) {
+      // A disabled control cannot retain focus; stay with the same product.
+      button.closest('.card')?.querySelector('.card-media')?.focus({ preventScroll: true });
+    }
+    button.disabled = soldOut;
+    button.textContent = soldOut ? 'Нет в наличии' : 'В корзину';
+  };
+
   const makeCard = (product) => {
     const card = make('article', 'card');
     card.dataset.reveal = '';
@@ -423,13 +433,10 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     } else {
       if (isWeight(product)) price.classList.add('is-weight');
       price.textContent = isWeight(product) ? perKgText(product.perKg) : priceText(product.price);
-      const add = make('button', 'add', 'В корзину');
+      const add = make('button', 'add');
       add.type = 'button';
       add.dataset.add = product.id;
-      if (availability.get(product.id) === 0) {
-        add.disabled = true;
-        add.textContent = 'Нет в наличии';
-      }
+      syncCatalogButtonStock(add);
       add.setAttribute('aria-label', `Добавить «${title}», ${product.label}`);
       buy.append(price, add);
     }
@@ -844,8 +851,8 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     catch (err) { historyError = err; if (routeName === 'orders') renderOrders(); showToast(storageError(err)); return; }
     refreshStock();
     if (routeName === 'orders') renderOrders();
-    // Stock changes rerender the current results without resetting a pending search input.
-    if (routeName === 'catalog') renderCatalog();
+    // Inventory only affects the add controls. Preserve the active link/dialog opener.
+    if (routeName === 'catalog') el.groups.querySelectorAll('button[data-add]').forEach(syncCatalogButtonStock);
   });
 
   const canAdd = (id, extra = 1) => {
