@@ -1275,12 +1275,15 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
     return `В корзину · ${priceText(product.price * qty)}`;
   };
 
-  const syncProductQty = () => {
+  const syncProductQty = ({ keepAddFeedback = false } = {}) => {
     const output = el.product.querySelector('[data-product-qty]');
-    if (output) output.textContent = String(productQty);
+    if (output) {
+      output.textContent = String(productQty);
+      output.setAttribute('aria-label', `Количество: ${productQty}`);
+    }
     const add = el.product.querySelector('[data-product-add]');
     const product = byId.get(renderedProductId);
-    if (add && product) add.textContent = productAddLabel(product, productQty);
+    if (add && product && !keepAddFeedback) add.textContent = productAddLabel(product, productQty);
   };
 
   const renderProduct = (id) => {
@@ -2134,7 +2137,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       add.textContent = '✓';
       window.setTimeout(() => {
         add.classList.remove('is-added');
-        add.textContent = 'В корзину';
+        syncCatalogButtonStock(add);
       }, 1100);
       return;
     }
@@ -2149,8 +2152,7 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       productAdd.classList.add('is-added');
       productAdd.textContent = 'Добавлено';
       productQty = 1;
-      const qtyOutput = el.product.querySelector('[data-product-qty]');
-      if (qtyOutput) qtyOutput.textContent = '1';
+      syncProductQty({ keepAddFeedback: true });
       window.setTimeout(() => {
         productAdd.classList.remove('is-added');
         syncProductQty();
@@ -2163,8 +2165,6 @@ import {rates, shipping, purchase, transition, stock, parseStoredOrders} from '.
       if (step.hasAttribute('data-product-inc')) productQty = Math.min(20, productQty + 1);
       else productQty = Math.max(1, productQty - 1);
       syncProductQty();
-      const output = el.product.querySelector('[data-product-qty]');
-      if (output) output.setAttribute('aria-label', `Количество: ${productQty}`);
       return;
     }
 
